@@ -1,0 +1,422 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: 모래와 물이 반응하는 것만으로 10분 동안 계속 짓고 싶어지는가? -->
+<!-- Date: 2026-12-22 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모래톱</title>
+<meta name="description" content="모래성을 쌓고 밀물을 견디는 브라우저 게임. PC에서 마우스와 키보드로 해요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="모래톱">
+<meta property="og:description" content="모래성을 쌓고 밀물을 견디는 브라우저 게임. PC에서 마우스와 키보드로 해요.">
+<meta property="og:url" content="https://dbfo1234.github.io/moraetop-play/">
+<meta property="og:image" content="https://dbfo1234.github.io/moraetop-play/preview.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --ink: #33241d; --paper: #fff3df; --clay: #b8492f; --sea: #2a6679; }
+  html, body { margin: 0; height: 100%; background: #1d1410; overflow: hidden; }
+  #stage { position: fixed; inset: 0; overflow: hidden; --ui: 1; }
+  body { font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; user-select: none; word-break: keep-all; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .hide { display: none !important; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--sea); outline-offset: 2px; }
+  #hud { position: absolute; inset: 0; pointer-events: none; zoom: var(--ui); }
+  #clock { position: absolute; left: 24px; top: 20px; display: flex; gap: 14px; align-items: center; background: var(--paper); border-radius: 14px; padding: 8px 20px 8px 14px; } #clock svg { width: 40px; height: 40px; } #clock b { display: block; font-size: 24px; line-height: 1.15; } #clock span { font-size: 15px; color: #6b5244; }
+  #tide { position: absolute; left: 24px; top: 98px; display: flex; gap: 14px; align-items: center; background: var(--paper); border-radius: 14px; padding: 10px 18px 10px 12px; }
+  #tide svg { width: 92px; height: 46px; } #tide b { display: block; font-size: 17px; } #tide span { font-size: 15px; color: #6b5244; }
+  #folk { position: absolute; right: 24px; top: 20px; background: var(--paper); border-radius: 14px; padding: 12px 18px; font-size: 16px; display: flex; gap: 18px; } #folk b { font-size: 18px; margin-left: 5px; }
+  #bar { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 4px; background: var(--paper); border-radius: 18px; padding: 8px; pointer-events: auto; }
+  #bar button { width: 84px; padding: 8px 0 7px; border-radius: 12px; font-size: 15px; font-weight: 600; } #bar svg { width: 36px; height: 36px; display: block; margin: 0 auto 3px; }
+  #bar #rewind { margin-left: 10px; background: #f2dcbb; } #bar #rewind:hover { background: #e8cba0; } #bar #rewind small { display: block; font-size: 12px; font-weight: 700; line-height: 1; margin-top: 4px; color: var(--clay); } #bar #rewind:disabled small { color: #7c6455; } #bar { align-items: flex-start; } #bar #rewind:disabled { color: #806a5b; background: none; cursor: default; }
+  #bar button:hover { background: #f5dfbf; } #bar button.on { background: var(--ink); color: var(--paper); }
+  #opts { position: absolute; left: 50%; bottom: 138px; transform: translateX(-50%); display: flex; gap: 4px; background: var(--paper); border-radius: 14px; padding: 6px; pointer-events: auto; white-space: nowrap; }
+  #opts button { padding: 9px 14px; border-radius: 9px; font-size: 15px; } #opts button:hover { background: #f5dfbf; } #opts button.on { background: var(--sea); color: #fff; } #opts button:disabled { color: #8d7667; cursor: default; background: none; } #opts button.on:disabled { background: #cfdedd; color: var(--ink); }
+  #opts.rows { flex-direction: column; } #opts.rows div { display: flex; gap: 4px; justify-content: center; } #opts.rows div + div { border-top: 1px solid #e3caa5; padding-top: 5px; } #opts svg { vertical-align: -6px; margin-right: 6px; }
+  #opts i { width: 1px; background: #d9bd94; margin: 6px 8px; }
+  #opts .bars { gap: 18px !important; align-items: center; } #opts .bars p { margin: 0 12px; font-size: 15px; } #edit { background: #f2dcbb; font-weight: 600; } #edit svg { width: 20px; height: 20px; vertical-align: -5px; margin-right: 6px; } #opts label { display: flex; align-items: center; gap: 10px; font-size: 15px; padding: 5px 8px; } #opts input { width: 150px; height: 24px; margin: 0; accent-color: var(--clay); cursor: pointer; } #opts output { min-width: 48px; font-weight: 700; }
+  #say { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); max-width: 520px; text-align: center; background: var(--ink); color: var(--paper); border-radius: 14px; padding: 13px 22px; font-size: 17px; line-height: 1.5; transition: opacity .4s; }
+  .screen { position: absolute; inset: 0; display: flex; zoom: var(--ui); }
+  #title { align-items: center; background: linear-gradient(90deg, rgba(48,28,20,.80), rgba(48,28,20,.42) 42%, rgba(48,28,20,0) 68%); color: #fff6e6; }
+  #title > div { margin-left: 100px; max-width: 470px; } #title h1 { font-size: 92px; margin: 0 0 6px; letter-spacing: -.05em; line-height: 1; font-weight: 800; }
+  #title p { font-size: 20px; line-height: 1.6; margin: 14px 0 26px; } dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; font-size: 16px; margin: 0 0 30px; } dt { font-weight: 700; } dd { margin: 0; }
+  .go { background: var(--clay); color: #fff; font-size: 20px; font-weight: 700; border-radius: 14px; padding: 15px 34px; } .go:hover { background: #9c3a23; }
+  #pause { align-items: center; justify-content: center; background: rgba(48,28,20,.5); } #pause > div { background: var(--paper); border-radius: 22px; padding: 32px 38px; width: 400px; } #pause h2 { margin: 0 0 18px; font-size: 30px; }
+  #pause .row { display: grid; gap: 8px; margin-top: 22px; } #pause .row button:not(.go) { background: #f2dcbb; border-radius: 12px; padding: 12px; font-size: 16px; font-weight: 600; } #pause .row button:not(.go):hover { background: #e8cba0; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 10px; } .modes button { text-align: left; border-radius: 14px; padding: 16px 20px 17px; } .modes b { display: block; font-size: 23px; line-height: 1.3; } .modes span { display: block; font-size: 15px; line-height: 1.4; margin-top: 3px; } .modes .go { font-weight: 400; }
+  .modes button:disabled { background: rgba(48,28,20,.58); box-shadow: inset 0 0 0 2px rgba(255,243,223,.34); color: #f3e4cd; cursor: default; }
+  #title .row { display: flex; gap: 10px; } #title .plain { background: rgba(255,243,223,.16); color: #fff6e6; font-size: 20px; font-weight: 700; border-radius: 14px; padding: 15px 26px; } #title .plain:hover { background: rgba(255,243,223,.3); }
+  #fps { position: absolute; right: 24px; top: 84px; background: var(--ink); color: var(--paper); border-radius: 9px; padding: 5px 12px; font-size: 15px; font-weight: 700; }
+  #settings { align-items: center; justify-content: center; background: rgba(48,28,20,.45); } #settings > div { background: var(--paper); border-radius: 22px; width: 860px; height: 620px; display: grid; grid-template: auto 1fr auto / 200px 1fr; overflow: hidden; } #settings h2 { margin: 0; padding: 28px 0 14px 30px; font-size: 30px; grid-column: 1 / 3; }
+  #tabs { display: flex; flex-direction: column; gap: 4px; padding: 0 14px 0 18px; } #tabs button { text-align: left; font-size: 17px; font-weight: 600; padding: 12px; border-radius: 11px; } #tabs button:hover { background: #f5dfbf; } #tabs button[aria-selected=true] { background: var(--ink); color: var(--paper); }
+  #pane { overflow-y: auto; padding: 0 30px 20px 14px; scrollbar-color: #c9a877 transparent; } #pane h3 { font-size: 15px; margin: 22px 0 4px; color: var(--clay); } #pane h3:first-child, #status + h3 { margin-top: 4px; } #status { margin: 0 0 14px; font-size: 14px; color: #6b5244; }
+  .set { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 50px; border-bottom: 1px solid #ecd5b1; } .set b { display: block; font-size: 16px; } .set span { display: block; font-size: 13.500px; line-height: 1.4; color: #6b5244; } .set > div:first-child { padding: 7px 0; } .ctl { display: flex; align-items: center; gap: 12px; flex: none; }
+  .ctl output { min-width: 48px; text-align: right; font-weight: 700; } .ctl input { width: 190px; height: 26px; margin: 0; accent-color: var(--clay); cursor: pointer; } .ctl select { font: inherit; font-weight: 600; color: var(--ink); background: #f2dcbb; border: 0; border-radius: 10px; padding: 9px 12px; min-width: 200px; cursor: pointer; } .ctl select:focus-visible, .ctl input:focus-visible { outline: 3px solid var(--sea); outline-offset: 2px; }
+  .seg { display: flex; background: #f2dcbb; border-radius: 10px; padding: 3px; } .seg button { padding: 7px 15px; border-radius: 8px; font-weight: 600; font-size: 15px; } .seg button:hover { background: #e8cba0; } .seg button[aria-pressed=true] { background: var(--sea); color: #fff; }
+  #settings footer { grid-column: 1 / 3; display: flex; justify-content: space-between; align-items: center; padding: 14px 30px 18px; border-top: 1px solid #ecd5b1; } #settings footer .go { font-size: 17px; padding: 11px 26px; } #sreset { font-weight: 600; padding: 11px 16px; border-radius: 11px; background: #f2dcbb; } #sreset:hover { background: #e8cba0; }
+  dl.keys { margin: 0 0 6px; grid-template-columns: 190px 1fr; gap: 9px 18px; } kbd { font: inherit; font-size: 14px; font-weight: 700; background: #f2dcbb; border-radius: 7px; padding: 3px 9px; margin-right: 5px; display: inline-block; } dl.keys dt { white-space: nowrap; }
+  #maps { align-items: center; justify-content: center; background: rgba(48,28,20,.45); } #maps > div { background: var(--paper); border-radius: 22px; padding: 24px 28px 26px; width: 1092px; } #maps header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; } #maps h2 { margin: 0; font-size: 30px; } #maps header p { margin: 0 auto 0 18px; font-size: 16px; color: #6b5244; } #mback { font-weight: 600; padding: 10px 18px; border-radius: 11px; background: #f2dcbb; font-size: 16px; } #mback:hover { background: #e8cba0; }
+  #cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } #cards button { text-align: left; border-radius: 14px; overflow: hidden; background: #f2dcbb; padding: 0; position: relative; outline-offset: 0; } #cards button:hover { background: #e8cba0; } #cards button[aria-current=true] { background: var(--sea); color: #fff; } #cards img { display: block; width: 100%; aspect-ratio: 16 / 8.2; object-fit: cover; background: #d9bd94; } #cards b { display: block; font-size: 17px; padding: 7px 12px 0; } #cards span { display: block; font-size: 13.500px; padding: 1px 12px 9px; opacity: .85; white-space: nowrap; }
+  #where { font-size: 17px; margin: 0 0 12px; } #where b { font-size: 19px; } #title #where { margin: -8px 0 14px; font-size: 17px; }
+  #wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; } #wait p { zoom: var(--ui); background: var(--ink); color: var(--paper); border-radius: 14px; padding: 15px 28px; font-size: 19px; font-weight: 600; }
+  #names { position: absolute; inset: 0; pointer-events: none; } #names span { position: absolute; transform: translateX(-50%); background: var(--paper); border-radius: 8px; padding: 4px 10px; font-size: 15px; }
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="game"></canvas>
+<div id="hud" class="hide">
+  <div id="clock"><svg viewBox="0 0 40 40" id="orb"></svg><div><b id="hour"></b><span id="day"></span></div></div>
+  <div id="tide"><svg viewBox="0 0 92 46"><path d="M2 38 C18 38 26 8 46 8 S74 38 90 38" fill="none" stroke="#2a6679" stroke-width="4" stroke-linecap="round"/><path id="dot" d="M-7 0 Q0 -11 7 0 Q0 8 -7 0Z" fill="#b8492f"/></svg><div><b id="tname"></b><span id="ttime"></span></div></div>
+  <div id="folk"><div>서 있는 탑<b id="ntower">0</b></div><div>소라게 이웃<b id="ncrab">0</b></div></div>
+  <div id="fps" class="hide"></div><div id="say" style="opacity:0"></div><div id="opts"></div><div id="bar"></div>
+</div>
+<div id="title" class="screen hide"><div><h1>모래톱</h1><p>물이 빠진 해변에 성을 지으세요.<br>밀물을 견딘 탑에는 소라게가 이사 옵니다.</p>
+  <dl><dt>왼쪽 드래그</dt><dd>고른 도구 쓰기</dd><dt>오른쪽 드래그</dt><dd>둘러보기, 휠로 확대</dd><dt>WASD</dt><dd>이동</dd><dt>1–7</dt><dd>도구 고르기, [ ] 로 크기</dd><dt>Z / P / Esc</dt><dd>되감기 (Ctrl+Z) / 사진 / 쉬기</dd></dl>
+  <p id="where"></p><div class="modes"><button class="go" id="start"><b>메이커 모드</b><span>자유롭게 성 짓기 (Enter)</span></button><button id="defense" disabled><b>디펜스 모드</b><span>준비 중이에요</span></button></div>
+  <div class="row"><button class="plain" id="choose">해변 고르기</button><button class="plain" id="setup">설정</button></div></div></div>
+<div id="maps" class="screen hide"><div role="dialog" aria-label="해변 고르기"><header><h2>해변 고르기</h2><p id="mnote"></p><button id="mback">돌아가기</button></header><div id="cards"></div></div></div>
+<div id="pause" class="screen hide"><div><h2>잠시 쉬는 중</h2><dl><dt>왼쪽 드래그</dt><dd>고른 도구 쓰기</dd><dt>오른쪽 드래그</dt><dd>둘러보기</dd><dt>WASD, Q E</dt><dd>이동, 회전</dd><dt>[ ]</dt><dd>도구 크기, 성벽과 탑은 두께</dd><dt>R / Tab</dt><dd>상세 모양 / 탑 세부 모양 바꾸기</dd><dt>Ctrl+Z</dt><dd>되감기, 다섯 번까지</dd></dl>
+  <div class="row"><button class="go" id="resume">계속하기</button><button id="setup2">설정</button><button id="mute">소리 끄기 (M)</button><button id="choose2">다른 해변으로 가기</button><button id="fresh">이 해변에서 처음부터</button></div></div></div>
+<div id="settings" class="screen hide"><div role="dialog" aria-label="설정"><h2>설정</h2><div id="tabs" role="tablist"></div><div id="pane"></div><footer><button id="sreset">이 화면만 기본값으로</button><button class="go" id="sclose">돌아가기</button></footer></div></div>
+<div id="names"></div><div id="wait" class="hide"><p>해변을 준비하는 중</p></div>
+</div>
+<script src="vendor/three.js"></script>
+<script src="config.js"></script>
+<script src="maps.js"></script>
+<script src="sim.js"></script>
+<script src="look.js"></script>
+<script src="world.js"></script>
+<script src="scenery.js"></script>
+<script src="settings.js"></script>
+<script>
+'use strict';
+const params = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value });
+const STEP = 1 / 60, clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
+const CHEAP = params.get('render') === 'cheap';
+let seed = Number(params.get('seed')) || CONFIG.seed;
+function rng() { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), seed | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const MAP_KEEP = 'moraetop-map'; { let id = params.get('map'); try { id = id || localStorage.getItem(MAP_KEEP); } catch (e) { /* a blocked store only means the choice is not kept */ } MAP = mapOf(id) || MAPS[0]; }
+const events = [], sim = new Sim(929, 801, tune, rng); let canvas = $('game'); const world = new World(canvas, sim, CHEAP, !!opts.aa);
+addEventListener('resize', fit);
+
+// ---- Input --------------------------------------------------------------------------------
+const down = new Set(), hit = new Set(), pressed = c => hit.has(c);
+const mouse = { x: innerWidth / 2, y: innerHeight / 2, use: false, look: false, click: false };
+addEventListener('keydown', e => { startAudio(); if (e.code !== 'Escape' && e.target.closest && e.target.closest('button, select, input')) return; if (!e.repeat) { down.add(e.code); hit.add(e.code); } if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow') || (e.ctrlKey && e.code === 'KeyZ')) e.preventDefault(); });
+addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', () => { down.clear(); mouse.use = mouse.look = false; });
+const place = e => { mouse.x = e.clientX - view.x; mouse.y = e.clientY - view.y; };
+function listen(canvas) {
+canvas.addEventListener('pointerdown', e => { startAudio(); place(e); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); canvas.setPointerCapture(e.pointerId); if (e.button === 0) mouse.use = mouse.click = true; else mouse.look = true; });
+canvas.addEventListener('pointermove', e => { if (mouse.look && scene === 'play') { const c = state.cam; const k = opts.sens / 100; c.yaw -= e.movementX * 0.005 * k; c.pitch = clamp(c.pitch + e.movementY * 0.004 * k * (opts.invert ? -1 : 1), 0.1, 1.45); } place(e); });
+addEventListener('pointerup', e => { if (e.button === 0) mouse.use = false; else mouse.look = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (scene === 'play') state.cam.dist = clamp(state.cam.dist * Math.exp(e.deltaY * 0.001), 2.2, tune.view_far); }, { passive: false });
+}
+listen(canvas);
+
+// ---- Audio: surf that follows the swell, and sand under the hand ----------------------------
+let audio = null, muted = false;
+function volumes() { if (!audio) return; const t = audio.ac.currentTime, set = (g, v) => g.gain.setTargetAtTime(v, t, 0.03); set(audio.out, muted || opts.away && (document.hidden || !document.hasFocus()) ? 0 : tune.volume * opts.master / 80); set(audio.wave, opts.wave / 100); set(audio.fx, opts.fx / 100); set(audio.note, opts.note / 100); }
+for (const n of ['focus', 'blur']) addEventListener(n, volumes); document.addEventListener('visibilitychange', volumes);
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)(), out = ac.createGain(), bus = () => { const g = ac.createGain(); g.connect(out); return g; }; out.gain.value = 0; out.connect(ac.destination); audio = { ac, out, wave: bus(), fx: bus(), note: bus() }; volumes();
+    try { const b = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = l; }
+      audio.noise = b; const loop = (f, q, type, to) => { const s = ac.createBufferSource(), k = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; s.loop = true; k.type = type; k.frequency.value = f; k.Q.value = q; g.gain.value = 0; s.connect(k).connect(g).connect(to); s.start(); return g; };
+      audio.surf = loop(520, 0.3, 'lowpass', audio.wave); audio.hiss = loop(2600, 0.5, 'bandpass', audio.wave); audio.rub = loop(1300, 0.7, 'bandpass', audio.fx); } catch (e) { audio.surf = null; }
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; opts.mute = m ? 1 : 0; saveOpts(); $('mute').textContent = m ? '소리 켜기 (M)' : '소리 끄기 (M)'; volumes(); }
+function thud(f, dur, vol) { if (!audio || muted || !audio.noise) return; const ac = audio.ac, t = ac.currentTime, s = ac.createBufferSource(), k = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = audio.noise; k.type = 'lowpass'; k.frequency.value = f; g.gain.setValueAtTime(vol * tune.tool_sound, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(k).connect(g).connect(audio.fx); s.start(t, Math.random() * 2); s.stop(t + dur); }
+function chime(notes, vol = 0.12) { if (!audio || muted) return; const ac = audio.ac; notes.forEach((f, i) => { const t = ac.currentTime + i * 0.11, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); o.connect(g).connect(audio.note); o.start(t); o.stop(t + 1); }); }
+
+// ---- Tools ----------------------------------------------------------------------------------
+const ico = d => `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const TOOLS = [
+  { id: 'dig', name: '파기', r: 0.42, icon: ico('<path d="M25 5l6 6M28 8L17 19"/><path d="M12 17l7 7c-2 5-7 8-14 7-1-7 2-12 7-14z" fill="currentColor" fill-opacity=".25"/>') },
+  { id: 'pile', name: '쌓기', r: 0.5, icon: ico('<path d="M3 30c6 0 9-14 15-14s9 14 15 14z" fill="currentColor" fill-opacity=".25"/><path d="M18 4v7M12 7v3M24 7v3"/>') },
+  { id: 'wall', name: '성벽', r: 0.34, icon: ico('<path d="M4 30V11h6v5h5v-5h6v5h5v-5h6v19z" fill="currentColor" fill-opacity=".25"/><path d="M4 23h28"/>') },
+  { id: 'tower', name: '탑', r: 0.72, icon: ico('<path d="M10 31l2-18h12l2 18z" fill="currentColor" fill-opacity=".25"/><path d="M10 13V6h4v3h2.500V6h3v3H22V6h4v7z"/>') },
+  { id: 'pat', name: '다지기', r: 0.45, icon: ico('<path d="M9 19V9.500a2 2 0 014 0V6a2 2 0 014 0v-.5a2 2 0 014 0V8a2 2 0 014 0v11c0 6-3 9-8 9s-8-4-8-9z" fill="currentColor" fill-opacity=".25"/><path d="M5 33h26"/>') },
+  { id: 'wet', name: '물 뿌리기', r: 0.6, icon: ico('<path d="M11 15h14v15H11z" fill="currentColor" fill-opacity=".25"/><path d="M11 20L4 12M25 17c6 0 6 9 0 9M13 15c0-6 10-6 10 0"/><path d="M4 18v2M7.500 21v2"/>') },
+  { id: 'deco', name: '꾸미기', r: 0.12, icon: ico('<path d="M18 30C8 24 4 17 6 11c4-6 20-6 24 0 2 6-2 13-12 19z" fill="currentColor" fill-opacity=".25"/><path d="M18 30V7M18 30L11 8M18 30L25 8"/>') },
+];
+const DECO = [['flag', '깃발'], ['shell', '조개'], ['conch', '소라'], ['star', '불가사리'], ['pebble', '조약돌'], ['weed', '해초'], ['drift', '유목']], KINDS = ['둥근 탑', '네모 탑', '뾰족 탑'];
+// Each kind of tower comes in three shapes; walls come in five. The icons are drawn from the front
+const STYLES = [[['총안 탑', 'M6 22V6h5v4h4V6h4v4h4V6h5v16'], ['층층 탑', 'M4 22v-6h5v-6h4V3h8v7h4v6h5v6'], ['돔 탑', 'M5 22V13h3C8 0 26 0 26 13h3v9']],
+  [['총안 요새', 'M4 22V6h6v4h4V6h6v4h4V6h6v16'], ['계단 피라미드', 'M2 22v-5h5v-5h4V7h4V2h4v5h4v5h4v5h5v5'], ['네 귀퉁이 탑', 'M4 22V3h7v8h12V3h7v19']],
+  [['원뿔 지붕', 'M8 22v-8H5L17 1l12 13h-3v8M5 14c6 3 18 3 24 0'], ['사각 지붕', 'M6 22v-8H3L17 1l14 13h-3v8M3 14h28M17 1v13'], ['나선 탑', 'M3 22l5-7 20 3M8 15l3-6 13 3M11 9l6-7 5 8 9 12']]];
+const WALLS = [['총안 성벽', 'M2 22V8h6v5h6V8h6v5h6V8h6v14'], ['둥근 담', 'M2 22C2 4 32 4 32 22'], ['계단 성벽', 'M2 22v-5h6v-6h5V5h8v6h5v6h6v5'], ['말뚝 울타리', 'M3 22V11l4-7 4 7v11M12 22V11l5-7 5 7v11M23 22V11l4-7 4 7v11'], ['망루 성벽', 'M2 22V5h8v8h14V5h8v17']];
+const optIcon = (d, h = 24) => `<svg viewBox="0 0 34 ${h}" width="34" height="${h}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const optButtons = (list, key, on, off = '') => list.map(([n, d], i) => `<button ${off} data-${key}="${i}" class="${i === on ? 'on' : ''}">${optIcon(d)}${n}</button>`).join('');
+const BORES = [['성문 (둥근 위)', 'M7 22V11a10 9 0 0120 0v11z'], ['사각형', 'M7 22V4h20v18z'], ['동그라미', 'M17 3a9.500 9.500 0 100 19 9.500 9.500 0 000-19z']], boring = () => TOOLS[state.tool].id === 'dig' && state.cut === 3;
+const CUTS = [['곧게 파기', 'M2 4h8v13h14V4h8'], ['왼쪽 대각선', 'M2 4h5v13L27 4h5'], ['오른쪽 대각선', 'M2 4h5l20 13V4h5'], ['구멍 뚫기', 'M3 18V3h28v15h-9v-6a5 5 0 00-10 0v6z']]; // each icon is the cut seen from the front
+$('bar').innerHTML = TOOLS.map((t, i) => `<button data-i="${i}" title="${i + 1}">${t.icon}${t.name}</button>`).join('');
+$('bar').insertAdjacentHTML('beforeend', `<button id="rewind" title="Ctrl+Z" disabled>${ico('<path d="M12 7L5 14l7 7"/><path d="M5 14h16a8 8 0 010 16h-8"/>')}되감기<small id="left"></small></button>`);
+$('bar').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'rewind') { back(); b.blur(); } else { pick(+b.dataset.i); b.blur(); } };
+$('opts').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const on = b.id === 'edit' && !state.edit; endEdit(); state.edit = on; if (b.dataset.c) { state.cut = +b.dataset.c; state.bore.sel = 0; } if (b.dataset.b) { state.bore.shape = +b.dataset.b; state.bore.sel = 0; } if (b.dataset.k) state.kind = +b.dataset.k; if (b.dataset.s) state.styles[state.kind] = +b.dataset.s; if (b.dataset.w) state.wall = +b.dataset.w; if (b.dataset.d) state.deco = b.dataset.d; b.blur(); menu(); };
+$('opts').addEventListener('input', e => { const k = e.target.dataset.k, v = +e.target.value; if (k === 'hole') { widen(v); return; } const S = state.edit ? work() : state.scale[TOOLS[state.tool].id]; if (!S) return; S[k] = v; S.dirty = true; e.target.nextElementSibling.textContent = S[k].toFixed(1) + '배'; });
+for (const n of ['change', 'pointerup']) $('opts').addEventListener(n, e => { finish(); state.bore.wide = false; e.target.blur(); }); // give the keys back to the camera
+const reach = () => { const T = TOOLS[state.tool], S = state.scale[T.id]; return T.r * (S ? S.thick : state.size); }; // the tool's radius
+function resize(by) { if (boring()) { widen(clamp(Math.round((holeSize() + by) * 10) / 10, tune.least_scale, tune.most_scale)); state.bore.wide = false; menu(); return; } const S = state.edit ? work() : state.scale[TOOLS[state.tool].id]; if (S) { S.thick = clamp(Math.round((S.thick + by) * 10) / 10, tune.least_scale, tune.most_scale); S.dirty = true; finish(); menu(); } else if (state.edit) return; else state.size = clamp(state.size + by, 0.5, 1.8); }
+function pick(i) { endEdit(); state.tool = i; state.bore.sel = 0; menu(); }
+function menu() {
+  [...$('bar').children].forEach((b, i) => b.classList.toggle('on', i === state.tool)); const id = TOOLS[state.tool].id, o = $('opts'); o.classList.toggle('hide', !['dig', 'wall', 'tower', 'deco'].includes(id)); o.classList.toggle('rows', id === 'tower' || id === 'wall' || boring());
+  const S = state.edit ? sim.objs.get(state.sel) : state.scale[id], off = state.edit ? 'disabled' : '', kind = S && state.edit && id === 'tower' ? S.kind : state.kind, style = !state.edit ? (id === 'wall' ? state.wall : state.styles[kind]) : S ? S.style : -1, bar = (k, n) => `<label>${n}<input type="range" data-k="${k}" min="${tune.least_scale}" max="${tune.most_scale}" step="0.1" value="${S[k]}"><output>${S[k].toFixed(1)}배</output></label>`, bars = '<div class="bars">' + (S ? bar('thick', '두께') + bar('tall', '높이') : `<p>${sim.objs.size ? '고칠 성벽이나 탑을 클릭하세요' : '아직 고칠 성벽이나 탑이 없어요'}</p>`)
+    + `<button id="edit" class="${state.edit ? 'on' : ''}" title="이미 만든 것의 두께와 높이 바꾸기">${ico('<path d="M6 30l2-8L24 6l6 6-16 16z" fill="currentColor" fill-opacity=".25"/><path d="M20 10l6 6"/>')}수정</button></div>`;
+  if (id === 'wall') o.innerHTML = '<div>' + optButtons(WALLS, 'w', style, off) + '</div>' + bars;
+  if (id === 'dig') o.innerHTML = '<div>' + CUTS.map(([n, d], i) => `<button data-c="${i}" class="${i === state.cut ? 'on' : ''}"><svg viewBox="0 0 34 20" width="34" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${n}</button>`).join('') + '</div>' + (boring() ? '<div class="bars"><div>' + optButtons(BORES, 'b', state.bore.shape) + `</div><label>두께<input type="range" data-k="hole" min="${tune.least_scale}" max="${tune.most_scale}" step="0.1" value="${holeSize()}"><output>${holeSize().toFixed(1)}배</output></label></div>` : '');
+  if (id === 'tower') o.innerHTML = '<div>' + KINDS.map((k, i) => `<button ${off} data-k="${i}" class="${i === kind && style >= 0 ? 'on' : ''}">${k}</button>`).join('') + '<i></i>' + optButtons(STYLES[kind], 's', style, off) + '</div>' + bars;
+  if (id === 'deco') o.innerHTML = DECO.map(([k, n]) => { const c = k === 'flag' ? 1 : state.bag[k]; return `<button data-d="${k}" class="${k === state.deco ? 'on' : ''}" ${c ? '' : 'disabled'}>${n}${k === 'flag' ? '' : ' ' + c}</button>`; }).join('');
+}
+
+// ---- Game ------------------------------------------------------------------------------------
+let scene, state, sayT = 0, rewound = 0, calm = null, calmOn = ''; const undo = [], latest = () => undo[undo.length - 1], props = new THREE.Group(); world.scene.add(props);
+function say(s, t = 5) { $('say').textContent = s; $('say').style.opacity = 1; sayT = t; }
+const tideAt = t => tune.tide_low + (tune.tide_high - tune.tide_low) * (0.5 - 0.5 * Math.cos(t / tune.tide_period * 6.28318));
+function reset() {
+  sim.sea = tune.tide_low; sim.reset(); props.clear(); undo.length = 0; rewound = 0; counted(); world.bits.list.length = 0;
+  state = { t: 0, sea: tune.tide_low, tides: 0, tool: 3, kind: 0, styles: [0, 0, 0], wall: 0, cut: 0, size: 1, scale: { wall: { thick: 1, tall: 1 }, tower: { thick: 1, tall: 1 } }, deco: 'flag', bag: { shell: 2, conch: 1, star: 1, pebble: 1, weed: 0, drift: 0 },
+    cam: { ...MAP.cam, dist: MAP.old ? tune.view_near : MAP.cam.dist }, towers: [], crabs: [], items: [], drops: [], used: 0, moved: 0, hint: 0, cur: null, stroke: null, edit: false, sel: 0, over: 0, work: null,
+    bore: { shape: 0, size: 1, sel: 0, over: 0, ghost: null, hold: null, wide: false } };
+  sim.sea = state.sea; if (calmOn !== MAP.id) { calm = null; calmOn = MAP.id; } if (calm) { for (const k in calm) if (ArrayBuffer.isView(calm[k])) sim[k].set(calm[k]); else sim[k] = calm[k]; sim.whole = true; } else { const was = {}; for (const k in sim) if (ArrayBuffer.isView(sim[k])) was[k] = sim[k].slice(); for (let i = 0; i < 150; i++) sim.water(STEP); calm = {}; for (const k in sim) { const v = sim[k]; if (typeof v === 'number') calm[k] = v; else if (ArrayBuffer.isView(v) && (!was[k] || v.some((q, i) => q !== was[k][i]))) calm[k] = v.slice(); } }
+  if (MAP.fort) fort(...MAP.fort); wash(10, -4.5, 0); menu(); hud();
+}
+const solid = (x, z, more = 0) => !!world.set && world.set.solids.some(([a, b, r]) => (x - a) * (x - a) + (z - b) * (z - b) < (r + more) * (r + more)); // a rock, a trunk or a deck chair stands here
+function shoreNear(x, z, from = 0) { let best = null; for (let a = 0; a < 24; a++) for (let l = from; l < 64; l += 0.4) { const px = x + Math.sin(a * 0.2618) * l, pz = z - Math.cos(a * 0.2618) * l; if (!sim.inside(px, pz, 0.6)) break; if (beach(px, pz) < state.sea - 0.12) { if (!best || l < best.l - 1e-6) best = { x: px, z: pz, l }; break; } } return best || { x, z: -9, l: 64 }; } // the nearest place where the sea begins
+function useMap(id) { // go to another beach
+  MAP = mapOf(id) || MAPS[0]; try { localStorage.setItem(MAP_KEEP, MAP.id); } catch (e) { /* as above */ } calm = null; sim.place(); world.setMap(); world.shown = null; reset(); unsent = true; where();
+}
+function pose() { state.t = tune.tide_period * 0.2; state.sea = sim.sea = tideAt(state.t); for (let i = 0; i < sim.W.length; i++) sim.W[i] = Math.max(0, sim.sea - sim.H[i]); sim.whole = true; unsent = true; } // for the title: the tide a little up, as in the picture the map was made from
+const where = () => { $('where').innerHTML = `<b>${MAP.name}</b> ${MAP.note}`; };
+function fort(x, z) { // a castle of real sand, built with the player's own tools: it can be dug into, rebuilt and washed away
+  const T = (a, b, k, s, tall, style = 0) => putTower(x + a, z + b, k, s, true, style, tall), wall = (a, b, c, d, thick, tall, style = 0) => { const size = sized('wall', thick, tall), base = sim.height(x + a, z + b); const o = sim.adopt({ type: 'wall', segs: [[x + a, z + b, x + c, z + d, 0]], base, style, w0: TOOLS[2].r, ...size }, sim.H); sim.raise(o, true); return o; };
+  const gate = wall(-2, 1.1, 2, 1.1, 1.1, 1.45); wall(-2, 1.1, -1.95, -1.2, 1, 1.3); wall(2, 1.1, 2.05, -1.2, 1, 1.3); wall(-1.95, -1.2, 2.05, -1.2, 1, 1.3);
+  T(-2.15, 1.25, 0, 1.1, 1.3); T(2.15, 1.25, 0, 1.1, 1.3); T(-1.95, -1.2, 2, 1, 1.3); T(2.1, -1.2, 2, 1, 1.3); T(0.05, -0.5, 0, 1.8, 2.05); T(0.05, -0.5, 0, 1.12, 1.45); T(0.05, -0.5, 2, 0.66, 1.05); T(-0.78, 1.3, 2, 0.55, 1.1); T(0.84, 1.3, 2, 0.55, 1.1);
+  const h = sim.bore({ id: sim.nextHole++, wall: gate.id, across: true, x: x + 0.03, y: -9, z: z + 1.1, nx: 0, nz: -1, shape: 0, size: 1.7, depth: 0.34 }); if (h) sim.setHoles([h]);
+  for (let i = 0; i < 12; i++) sim.sand(0.05); sim.slumps.length = 0; for (const t of state.towers) t.top = sim.highest(t.x, t.z, t.r * 0.9);
+  [[0.05, -0.5, 0], [-1.95, -1.2, 1], [2.1, -1.2, 1]].forEach(([a, b, n]) => { const f = addItem('flag', x + a, z + b, false, null, n); f.g.children[0].scale.setScalar(1.35); }); sim.whole = true;
+}
+function wash(n, z0, z1) { const k = ['shell', 'shell', 'conch', 'star', 'pebble', 'weed', 'drift']; for (let i = 0; i < n; i++) { let x, z, j = 0; const on = () => { const h = beach(x, z); return h > z0 * 0.06 && h < z1 * 0.06 + 0.02 && !solid(x, z, 0.3); }; do { x = clamp(MAP.cam.x, sim.x0 + 22, sim.x1 - 22) + (rng() - 0.5) * 40; z = MAP.old ? z0 + rng() * (z1 - z0) : sim.z0 + 4 + rng() * (sim.z1 - sim.z0 - 6); } while (j++ < (MAP.old ? 20 : 600) && (!MAP.old && !on() || state.items.some(q => Math.hypot(q.x - x, q.z - z) < 0.8))); if (!MAP.old && !on()) continue; addItem(k[Math.floor(rng() * k.length)], x, z, true); } }
+function addItem(kind, x, z, loose, normal, n = state.items.length) {
+  const m = Props.make[kind](n); m.rotation.y = rng() * 6.28; const g = new THREE.Group(); g.add(m); props.add(g); if (loose) g.scale.setScalar(1.15);
+  const it = { kind, x, z, y: sim.height(x, z), g, loose, tip: 0, up: normal || null }; if (normal) g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...normal));
+  if (kind === 'flag') m.rotation.y = 0.4; state.items.push(it); return it;
+}
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function aim() { // where the pointer meets the sand or the water on it. Digging, piling and walls aim at the ground as the stroke began, so changing it does not pull the aim away
+  const dig = TOOLS[state.tool].id === 'dig', from = dig && state.stroke && state.stroke.base, top = (x, z) => !dig ? (state.stroke && state.stroke.top0 ? sim.sample(state.stroke.top0, x, z) : sim.height(x, z) + (sim.inside(x, z, 0.5) ? sim.sample(sim.W, x, z) : 0)) : Math.max(beach(x, z), from ? sim.sample(from, x, z) : sim.height(x, z));
+  ndc.set(mouse.x / view.w * 2 - 1, 1 - mouse.y / view.h * 2); world.cam.updateMatrixWorld(); ray.setFromCamera(ndc, world.cam); const o = ray.ray.origin, d = ray.ray.direction; let a = 0;
+  for (let t = 0.3; t < 130; t += 0.06 + t * 0.003) { const x = o.x + d.x * t, z = o.z + d.z * t;
+    if (o.y + d.y * t < top(x, z)) { let b = t; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (o.y + d.y * m < top(o.x + d.x * m, o.z + d.z * m)) b = m; else a = m; }
+      const px = o.x + d.x * a, pz = o.z + d.z * a; return sim.inside(px, pz, 1.2) && !solid(px, pz) ? { x: px, z: pz, y: o.y + d.y * a } : null; } a = t; } return null;
+}
+// Rewind goes back up to five actions, the last one first: changes to the sand, and decorations put down or picked up
+function counted() { $('rewind').disabled = !undo.length; $('left').textContent = `${rewound ? '-' + rewound : 0} / -${tune.rewinds}`; }
+function remember(u) { undo.push(u); while (undo.length > tune.rewinds) undo.shift(); rewound = 0; counted(); }
+function keep() { remember({ s: sim.snapshot(), towers: state.towers.map(t => ({ ...t })), items: state.items.map(it => ({ it, y: it.y, tip: it.tip, up: it.up, loose: it.loose, fall: it.fall, q: it.g.quaternion.clone() })) }); }
+function back() { const u = undo.pop(); if (!u) { say(rewound ? `되감기는 ${tune.rewinds}번까지예요. 더 되감을 작업이 없어요.` : '되감을 작업이 없어요.', 3); return; } rewound++; counted(); Object.assign(state.bore, { hold: null, wide: false, over: 0, ghost: null }); state.stroke = state.work = null; mouse.use = false; if (!u.s) endEdit(); thud(500, 0.2, 0.3); say(`작업을 되감았어요. -${rewound}`, 2);
+  if (u.put) { const i = state.items.indexOf(u.put); if (i >= 0) { props.remove(u.put.g); state.items.splice(i, 1); if (u.put.kind !== 'flag') state.bag[u.put.kind]++; } menu(); return; }
+  if (u.took) { props.add(u.took.g); state.items.push(u.took); state.bag[u.took.kind]--; menu(); return; }
+  sim.restore(u.s); for (const { it, q, ...was } of u.items) { Object.assign(it, was); it.g.quaternion.copy(q); } state.towers = u.towers; state.crabs.forEach(c => { if (c.home && !state.towers.some(t => t.id === c.home)) { c.home = 0; c.mode = 'leave'; } }); if (!sim.objs.has(state.sel)) state.sel = 0; if (!sim.holes.some(h => h.id === state.bore.sel)) state.bore.sel = 0; state.marked = ''; menu(); hud(); }
+// ---- Building and reshaping. A tower is one object, and so is all the wall drawn between pressing the button and letting go
+function endStroke() { const s = state.stroke; state.stroke = null; if (s && s.segs && s.segs.length) sim.adopt({ type: 'wall', segs: s.segs, base: s.top - s.wall.h, ...s.wall }, s.ground); }
+const sized = (type, thick, tall) => ({ thick, tall, firm: firmness(thick, tall), ...(type === 'wall' ? { w: TOOLS[2].r * thick, h: tune.wall_height * tall } : { r: 0.72 * thick, h: tune.tower_height * tall }) });
+function endEdit() { finish(); state.edit = false; state.sel = state.over = 0; }
+function work() { // the change under way, from taking hold of a bar to letting go; all of it is one step for the rewind
+  const o = sim.objs.get(state.sel); if (!o) return null; if (state.work) return state.work; keep();
+  const on = p => sim.own[sim.idx(p.x, p.z)] === o.id; return state.work = { id: o.id, thick: o.thick, tall: o.tall, s: latest().s, last: [], riders: [...state.items.filter(i => !i.loose && on(i)), ...state.crabs.filter(on)] };
+}
+function reshape() { const w = state.work; if (!w || !w.dirty) return; w.dirty = false; const o0 = sim.objs.get(w.id); if (!o0) { state.work = null; return; }
+  w.last = sim.reshape(w.id, sized(o0.type, w.thick, w.tall), w.s, w.last); const o = sim.objs.get(w.id), t = state.towers.find(t => t.id === w.id); state.marked = ''; state.rub = 1; if (o.type === 'wall' && w.s.holes.length) sim.setHoles(w.s.holes.map(h => h.wall === w.id ? sim.bore({ ...h, depth: h.through ? 99 : h.depth }) : h).filter(Boolean)); // its holes change with it
+  if (t) Object.assign(t, { r: o.r, h: o.h, peak: o.peak, top: sim.highest(o.x, o.z, o.r * 0.9) }); for (const p of w.riders) p.y = sim.height(p.x, p.z); } // flags and crabs on it go up and down with it
+function finish() { if (!state || !state.work) return; reshape(); state.work = null; thud(420, 0.25, 0.5); }
+function choose(first) { // edit mode: the pointer picks an object instead of using the tool
+  const c = state.cur; state.over = c ? sim.near(c.x, c.z) : 0; if (!first) return; finish(); state.sel = state.over; const o = sim.objs.get(state.sel); if (o) { state.tool = o.type === 'wall' ? 2 : 3; thud(900, 0.1, 0.3); } menu();
+}
+// ---- Holes, in walls, towers, heaps and the beach itself. A click bores a shallow one at the place pointed at; holding the button on it and pushing the mouse along the hole makes it longer, pulling back shortens it
+const holeOf = id => sim.holes.find(h => h.id === id), holeSize = () => { const h = holeOf(state.bore.sel); return h ? h.size : state.bore.size; };
+function probe() { // where the pointer meets the sand, looking into the holes as well
+  ndc.set(mouse.x / view.w * 2 - 1, 1 - mouse.y / view.h * 2); world.cam.updateMatrixWorld(); ray.setFromCamera(ndc, world.cam); const o = ray.ray.origin, d = ray.ray.direction; let a = 0, hole = null;
+  const p = t => [o.x + d.x * t, o.y + d.y * t, o.z + d.z * t], solid = t => { const [x, y, z] = p(t); if (y >= sim.height(x, z)) return false; const h = sim.inHole(x, y, z, 0); if (h) hole = hole || h; return !h; };
+  for (let t = 0.3; t < 130; t += 0.04 + t * 0.002) { if (solid(t)) { let b = t; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (solid(m)) b = m; else a = m; }
+    const [x, y, z] = p(a); if (!sim.inside(x, z, 1.2) || solid(x, z)) return null; hole = hole || sim.inHole(x, y, z, 0.04); return { x, y, z, hole, wall: hole ? hole.wall : sim.near(x, z, 0.12), dx: d.x, dz: d.z }; } a = t; } return null;
+}
+function newHole(c) { // the hole a click here would bore, its middle at the place pointed at: straight across a wall, straight into a slope, and slanting down where the sand is flat
+  const B = state.bore, o = sim.objs.get(c.wall), [gx, gz, g] = sim.steep(c.x, c.z), l = Math.hypot(c.dx, c.dz) || 1, vx = c.dx / l, vz = c.dz / l, h = { id: 0, wall: c.wall, x: c.x, y: c.y, z: c.z, shape: B.shape, size: B.size, depth: tune.hole_start };
+  if (o && o.type === 'wall') { const q = sim.wallAt(c.wall, c.x, c.z), up = g > 0.5, k = up ? q.nx * gx + q.nz * gz : q.nx * vx + q.nz * vz, way = k < 0 ? -1 : 1, n = !up || Math.abs(k) > 0.6 ? sim.bore({ ...h, across: true, x: q.x, z: q.z, nx: q.nx * way, nz: q.nz * way }) : null; if (n) return n; }
+  const way = g > 0.25 ? { nx: gx, nz: gz } : { nx: vx, nz: vz }; return (g > 0.2 ? sim.bore({ ...h, ...way, lean: g < 0.45 ? (g / 0.45 - 1) * 0.9 : 0 }) : null) || sim.bore({ ...h, ...way, lean: -0.9 });
+}
+function setHole(id, change) { const h = holeOf(id), n = h && sim.bore({ ...h, ...change }); if (!n || sim.clash(n)) return false; sim.setHoles(sim.holes.map(q => q.id === id ? n : q)); state.rub = 1; return true; }
+function widen(v) { const B = state.bore, h = holeOf(B.sel); if (h && v !== h.size) { if (!B.wide) { keep(); B.wide = true; } if (setHole(h.id, { size: v, depth: h.through ? 99 : h.depth })) B.size = v; else say('옆 구멍과 닿아서 더 넓힐 수 없어요.', 3); } else if (!h) B.size = v; const i = $('opts').querySelector('[data-k=hole]'); if (i) { i.value = holeSize(); i.nextElementSibling.textContent = holeSize().toFixed(1) + '배'; } }
+function hold(h, dead, kept) { // which way on the screen the hole runs, and how far a pixel goes
+  const at = t => new THREE.Vector3(h.x + h.nx * t, h.floor + h.slope * t + h.high / 2, h.z + h.nz * t).project(world.cam), a = at(h.face - 0.25), b = at(h.face + 0.25), sx = (b.x - a.x) * view.w, sy = (a.y - b.y) * view.h, l = Math.hypot(sx, sy) || 1, k = Math.max(l, 110);
+  state.bore.hold = { id: h.id, x: mouse.x, y: mouse.y, ux: sx / l / k, uy: sy / l / k, depth: h.depth, dead, kept };
+}
+function bores(first, use) {
+  const B = state.bore, c = state.cur, g = B.hold; B.over = c && c.hole ? c.hole.id : 0; B.ghost = null;
+  if (g && !use) { B.hold = null; if (g.moved) { thud(420, 0.2, 0.4); const h = holeOf(g.id); if (h && h.through) say('구멍이 반대쪽까지 뚫렸어요.', 3); } }
+  else if (g) { let dx = mouse.x - g.x, dy = mouse.y - g.y; if (g.dead) { if (Math.hypot(dx, dy) < g.dead) return; g.dead = 0; g.x = mouse.x; g.y = mouse.y; return; }
+    const h = holeOf(g.id), to = clamp(g.depth + dx * g.ux + dy * g.uy, tune.hole_start, h ? h.long : 9); if (!h) { B.hold = null; return; } if (Math.abs(to - h.depth) < 0.004) return; if (!g.kept) { keep(); g.kept = true; } g.moved = true;
+    if (setHole(g.id, { depth: to })) { if (rng() < 0.4) world.spray(h.x + h.nx * h.face, h.floor + h.slope * h.face + 0.08, h.z + h.nz * h.face, 2, 0.5); } else if (sayT <= 0) say('다른 구멍과 만나서 더 뚫을 수 없어요.', 3); return; }
+  if (!c) return; if (c.hole) { if (first) { Object.assign(B, { sel: c.hole.id, shape: c.hole.shape, size: c.hole.size }); hold(c.hole, 4, false); thud(900, 0.1, 0.3); menu(); } return; }
+  if (state.hover) return; const n = newHole(c), bad = n && sim.clash(n); if (n && !bad) B.ghost = n; if (!first) return;
+  if (!n || bad || sim.holes.length >= HOLES - 1) { const had = B.sel; B.sel = 0; menu(); if (!had || n) say(bad ? '옆 구멍과 너무 가까워요. 조금 떨어진 곳을 눌러 주세요.' : n ? '구멍을 더 만들 수 없어요.' : '여기는 모래가 너무 얕아서 구멍을 뚫을 수 없어요.', 3); return; }
+  keep(); n.id = sim.nextHole++; sim.setHoles([...sim.holes, n]); B.sel = n.id; B.ghost = null; hold(n, 14, true); menu(); thud(520, 0.18, 0.5); world.spray(n.x + n.nx * n.face, n.floor + n.slope * n.face + n.high * 0.4, n.z + n.nz * n.face, 10, 0.7);
+  if (!B.told) { B.told = true; say('구멍을 꾹 누른 채 마우스를 앞으로 밀면 길게 뚫리고, 당기면 돌아와요.', 6); }
+}
+const firmness = (thick, tall) => Math.sqrt(Math.max(1, tall / Math.min(1, thick))); // tall, thin shapes are packed harder so that they stand
+function putTower(x, z, kind, thick, quiet, style = 0, tall = 0.45 + 0.55 * thick) { const r = 0.72 * thick, h = tune.tower_height * tall, t = sim.tower(x, z, r, h, kind, style, firmness(thick, tall)); Object.assign(sim.objs.get(t.id), { thick, tall }); t.top = sim.highest(x, z, r * 0.9); state.towers.push(t);
+  if (!quiet) { const b = Props.make.bucket(squareTower(kind, style) ? 1 : 0); b.scale.set(r, t.peak * 1.02, r); b.position.set(x, t.g, z); props.add(b); state.drops.push({ g: b, t: 0, y: t.g }); thud(320, 0.35, 0.9); world.spray(x, t.g + 0.1, z, 22, 1.1); } hud(); return t; }
+function useTool(dt, first) {
+  const c = state.cur, T = TOOLS[state.tool], r = reach(), S = state.scale[T.id]; if (!c) { endStroke(); return; }
+  if (first) { endStroke(); if (T.id !== 'deco') keep(); state.stroke = { x: c.x, z: c.z, len: 0, top: sim.height(c.x, c.z) + tune.wall_height * (S ? S.tall : 1) }; state.used++; }
+  const s = state.stroke; if (!s) return; state.rub = 1;
+  if (T.id === 'dig') { // a click is one dig, a drag cuts a trench one dig deep, holding still keeps digging down
+    const scoop = tune.dig_scoop * Math.min(1, 0.4 + 0.6 * state.size), way = state.cut === 1 ? -1 : 1; let fresh = first;
+    if (first) Object.assign(s, { base: latest().s.H, cut: { scoop, now: scoop }, ax: Math.cos(state.cam.yaw) * way, az: -Math.sin(state.cam.yaw) * way, hx: c.x, hz: c.z, held: 0 });
+    if (Math.hypot(c.x - s.hx, c.z - s.hz) > r * 0.3) { s.hx = c.x; s.hz = c.z; s.held = 0; s.cut.now = scoop; }
+    else if ((s.held += dt) > tune.dig_repeat && s.cut.now < scoop * tune.dig_times * 2) { s.held = 0; s.cut.now += scoop; fresh = true; }
+    const k = Math.min(60, Math.max(1, Math.ceil(Math.hypot(c.x - s.x, c.z - s.z) / (r * 0.25)))); // a quick drag still cuts one unbroken trench
+    const moved = first || fresh || c.x !== s.x || c.z !== s.z; if (moved) for (let i = 1; i <= k; i++) sim.cut(s.x + (c.x - s.x) * i / k, s.z + (c.z - s.z) * i / k, r, s.cut, s.base, state.cut ? 1 : 0, s.ax, s.az); s.x = c.x; s.z = c.z;
+    if (fresh) { thud(520, 0.16, 0.35); world.spray(c.x, beach(c.x, c.z) + 0.05, c.z, 8, 0.9); } else if (moved && rng() < 0.4) world.spray(c.x, beach(c.x, c.z) + 0.05, c.z, 2, 0.9); }
+  else if (T.id === 'pile') { if (first) s.top0 = sim.H.map((h, i) => h + sim.W[i]); sim.pile(c.x, c.z, r, tune.pile_speed * dt); if (rng() < 0.5) world.spray(c.x, sim.height(c.x, c.z) + 0.45, c.z, 2, 0.25); }
+  else if (T.id === 'pat') sim.pat(c.x, c.z, r, Math.min(1, dt * 9));
+  else if (T.id === 'wet') { sim.wet(c.x, c.z, r, dt * tune.wet_speed); if (rng() < 0.8) { const a = rng() * 6.28, q = rng() * r; world.spray(c.x + Math.cos(a) * q, sim.height(c.x, c.z) + 0.7, c.z + Math.sin(a) * q, 1, 0.12, true); } }
+  else if (T.id === 'wall') { if (first) Object.assign(s, { top0: sim.H.map((h, i) => h + sim.W[i]), ground: latest().s.H, segs: [], wall: { style: state.wall, w0: T.r, ...sized('wall', S.thick, S.tall) } }); const l = Math.hypot(c.x - s.x, c.z - s.z); if (first || l > 0.15) { if (l < 3) { const w = s.wall; sim.wall(s.x, s.z, c.x, c.z, s.len, s.top, w.w, w.h, w.style, w.w0, w.firm); s.segs.push([s.x, s.z, c.x, c.z, s.len]); } s.len += l; s.x = c.x; s.z = c.z; world.spray(c.x, sim.height(c.x, c.z) + 0.05, c.z, 2, 0.6); } }
+  else if (first && T.id === 'tower') putTower(c.x, c.z, state.kind, S.thick, false, state.styles[state.kind], S.tall);
+  else if (first && T.id === 'deco') { if (state.deco !== 'flag' && !state.bag[state.deco]) { say('이 장식은 다 썼어요. 물가에서 주워 보세요.', 3); return; }
+    const e = 0.08, hx = sim.height(c.x + e, c.z) - sim.height(c.x - e, c.z), hz = sim.height(c.x, c.z + e) - sim.height(c.x, c.z - e), l = Math.hypot(hx, 2 * e, hz), up = ['flag', 'weed'].includes(state.deco) ? null : [-hx / l, 2 * e / l, -hz / l];
+    const it = addItem(state.deco, c.x, c.z, false, up); it.y = sim.height(c.x, c.z); remember({ put: it }); if (state.deco !== 'flag') state.bag[state.deco]--; menu(); thud(1400, 0.12, 0.4); }
+}
+function crabs(dt) {
+  for (const c of state.crabs) { c.t += dt; const home = state.towers.find(t => t.id === c.home); let tx, tz;
+    if (c.mode === 'come' && home) { tx = home.x; tz = home.z; } else if (c.mode === 'leave' || !home) { c.mode = 'leave'; if (MAP.old) { tx = c.x * 1.02; tz = -9; } else { if (!c.out) { c.out = shoreNear(c.x, c.z); c.best = 99; } tx = c.out.x; tz = c.out.z; } } else { tx = c.x; tz = c.z; }
+    const dx = tx - c.x, dz = tz - c.z, l = Math.hypot(dx, dz); c.walk = 0;
+    if (!(l > (c.best ?? 99) - 0.15)) { c.best = l; c.wait = 0; } else if ((c.wait = (c.wait || 0) + dt) > 2.5) { c.climb = 3; c.wait = 0; } // no nearer for a while: climb straight over
+    if (c.climb > 0) c.climb -= dt;
+    if (c.mode !== 'home') {
+      if (c.mode === 'come' && l < 0.08) { c.mode = 'home'; hud(); say(`소라게가 탑 위에 자리를 잡았어요. 이웃 ${state.crabs.filter(q => q.mode === 'home').length}마리.`, 4); chime([523, 659, 784]); }
+      else { let a = Math.atan2(dx, dz); const near = home && l < home.r * 1.25, look = o => sim.height(c.x + Math.sin(a + o) * 0.3, c.z + Math.cos(a + o) * 0.3) - sim.height(c.x, c.z);
+        if (!near && !(c.climb > 0) && look(0) > 0.22) { for (const o of [0.6, -0.6, 1.1, -1.1, 1.7, -1.7]) if (look(o * c.side) < 0.18) { a += o * c.side; break; } }
+        let da = a - c.a; da = Math.atan2(Math.sin(da), Math.cos(da)); c.a += clamp(da, -4 * dt, 4 * dt); const v = near ? 0.22 : 0.62; c.x += Math.sin(a) * v * dt; c.z += Math.cos(a) * v * dt; c.walk = v; }
+    }
+    const gy = Math.max(sim.height(c.x, c.z), -0.6); c.y += clamp(gy - c.y, -2.5 * dt, 0.75 * dt); c.g.position.set(c.x, c.y, c.z); c.g.rotation.y = c.mode === 'home' ? c.a + Math.sin(c.t * 0.5 + c.side) * 0.5 : c.a;
+    c.g.children[0].position.y = 0.085 + Math.sin(c.t * 2.2) * 0.004; c.g.legs.forEach((q, i) => q.rotation.set(Math.sin(c.t * 16 + i * 2.1) * 0.4 * (c.walk ? 1 : 0), 0, Math.cos(c.t * 16 + i * 2.1) * 0.15 * (c.walk ? 1 : 0)));
+    if (c.mode === 'leave' && (MAP.old ? c.z < -7.5 : l < 0.4)) { props.remove(c.g); c.gone = true; } }
+  state.crabs = state.crabs.filter(c => !c.gone);
+}
+function invite(n) { const free = state.towers.filter(t => !state.crabs.some(c => c.home === t.id)); for (const t of free.slice(0, n)) { const k = Math.floor(rng() * 3), g = Props.make.crab(k); g.scale.setScalar(1.15); props.add(g); const s = MAP.old ? { x: clamp(t.x + (rng() - 0.5) * 5, -31, 31), z: Math.min(-3, t.z - 3) } : shoreNear(t.x, t.z, 3), near = Math.min(1, 14 / Math.hypot(s.x - t.x, s.z - t.z)), x = t.x + (s.x - t.x) * near, z = t.z + (s.z - t.z) * near /* far from the sea they come up out of the sand on the way */; state.crabs.push({ g, x, z, y: sim.height(x, z), a: 0, t: rng() * 9, side: rng() < 0.5 ? 1 : -1, mode: 'come', home: t.id }); } return Math.min(n, free.length); }
+function hours() { // the clock, in hours since the first midnight. Each beach lingers over the hours that suit it: slow holds from, to and how many times slower
+  const from = MAP.old ? tune.start_hour : MAP.start, gone = state.t / tune.day_length * 24; if (!MAP.slow) return from + gone;
+  const [a, b, f] = MAP.slow, parts = b > 24 ? [[0, b - 24], [a, 24]] : [[a, b]], day = 24 + (b - a) * (f - 1); let ticks = from + gone; for (const [p, q] of parts) ticks += Math.max(0, Math.min(from, q) - p) * (f - 1);
+  const days = Math.floor(ticks / day); let r = ticks - days * day, h = 0; for (const [p, q] of parts) { if (r <= p - h) return days * 24 + h + r; r -= p - h; if (r <= (q - p) * f) return days * 24 + p + r / f; r -= (q - p) * f; h = q; } return days * 24 + h + r;
+}
+const hourNow = () => hours() % 24;
+let orb = '';
+function hud() {
+  if (!state) return; const h = hourNow(), H = Math.floor(h), up = h >= tune.sunrise && h < tune.sunset, days = 1 + Math.floor(hours() / 24); $('hour').textContent = `${H < 12 ? '오전' : '오후'} ${H % 12 || 12}:${String(Math.floor((h - H) * 60)).padStart(2, '0')}`;
+  $('day').textContent = `${days}일째 ${h < 4 || h >= 21 ? '밤' : h < tune.sunrise ? '새벽' : h < 11 ? '아침' : h < 17 ? '낮' : '저녁'}`; if (orb !== up) { orb = up; $('orb').innerHTML = up ? '<circle cx="20" cy="20" r="8" fill="#e08a2c"/><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.500 3.500M28.500 28.500L32 32M8 32l3.500-3.500M28.500 11.500L32 8" stroke="#e08a2c" stroke-width="3" stroke-linecap="round"/>' : '<path d="M25 6a15 15 0 109 23A13 13 0 0125 6z" fill="#2a6679"/>'; }
+  tideHud(); }
+function tideHud() { $('ntower').textContent = state.towers.length; $('ncrab').textContent = state.crabs.filter(c => c.mode === 'home').length;
+  const P = tune.tide_period, p = (state.t / P) % 1, up = p < 0.5, left = Math.ceil((up ? 0.5 - p : 1 - p) * P); $('tname').textContent = up ? '물이 들어오는 중' : '물이 빠지는 중'; $('ttime').textContent = `${up ? '만조' : '간조'}까지 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  const y = 38 - 30 * (0.5 - 0.5 * Math.cos(p * 6.283)); $('dot').setAttribute('transform', `translate(${2 + p * 88} ${y})`);
+}
+const HINTS = [[1.5, () => true, '모래를 클릭해서 첫 탑을 찍어 보세요.'], [5, () => state.towers.length >= 1, '좋아요. 3번 성벽을 고르고 드래그해서 탑 옆으로 이어 보세요.'], [22, () => state.used >= 3, '1번으로 성 앞을 파고 바다까지 물길을 이어 보세요. 바다보다 낮게 파야 물이 들어와요.'], [48, () => true, '물가에 떠밀려 온 조개를 클릭하면 주울 수 있어요.']];
+function drop(id) { sim.release(id); if (state.sel === id) { state.sel = 0; state.work = null; menu(); } state.marked = ''; }
+function world_step(dt) {
+  unsent = true; if (sandDue) settleSand(); state.t += dt; const P = tune.tide_period, sea0 = state.sea; state.sea = sim.sea = tideAt(state.t); state.wetY = Math.max(state.sea + 0.07, (state.wetY ?? -9) - dt * 0.004); world.u.uWetY.value = state.wetY; sim.water(dt); state.n = (state.n || 0) + 1; if (state.n % 3 === 0) { if (live && hz > 90) sandDue = dt * 3; else sim.sand(dt * 3); }
+  if (state.n % 12 === 0) { const on = sim.reached() > state.sea + 0.25; if (on && !state.flow && scene === 'play' && state.used) { say('바닷물이 물길을 따라 들어왔어요.', 4); chime([587, 784], 0.08); } state.flow = on; }
+  if (state.n % 60 === 0 && sim.holes.length && !sim.grow.size && !state.work) { const l = sim.holes.filter(h => !sim.caved(h)); if (l.length < sim.holes.length) { sim.setHoles(l); if (!holeOf(state.bore.sel)) { state.bore.sel = 0; if (boring()) menu(); } } }
+  if (state.n % 60 === 0 && !sim.grow.size && !state.stroke) for (const o of [...sim.objs.values()]) if (o.type === 'wall' && sim.worn(o)) drop(o.id);
+  for (const i of sim.slumps) { const N = sim.N; world.spray((i % N) * sim.d + sim.x0, sim.H[i], Math.floor(i / N) * sim.d + sim.z0, 1, 0.3); } if (sim.slumps.length > 6 && rng() < 0.2) thud(700, 0.25, 0.25); sim.slumps.length = 0;
+  if (state.n % 20 === 0) { const lost = state.towers.filter(t => sim.highest(t.x, t.z, t.r * 0.9) < t.g + (t.top - t.g) * 0.74); if (lost.length) { lost.forEach(t => drop(t.id)); state.towers = state.towers.filter(t => !lost.includes(t)); state.fell = (state.fell || 0) + lost.length; const sunk = lost.some(t => state.sea > beach(t.x, t.z) - 0.05); if (sunk) { thud(260, 0.7, 0.7); events.push('tower-lost'); say('탑이 물에 무너졌어요. 물에서 먼 곳이 더 오래 버텨요.', 5); } } hud(); }
+  const ph = (state.t / P) % 1, ph0 = ((state.t - dt) / P) % 1;
+  if (ph0 < 0.72 && ph >= 0.72) { state.tides++; const n = invite(3); wash(tune.washed_items, -4, 1.4); events.push('tide'); say(`밀물이 지나갔어요. 탑 ${state.towers.length}개가 남았고, 물가에 새 장식이 떠밀려 왔어요.` + (n ? ' 소라게가 집을 보러 옵니다.' : ''), 7); chime([392, 523, 587, 784]); state.fell = 0; }
+  if (!state.first && state.t > 26 && state.towers.length >= 2) { state.first = true; invite(1); say('소라게 한 마리가 성을 구경하러 오네요.', 4); }
+  for (const it of state.items) { const h = sim.height(it.x, it.z); if (it.loose) it.y += clamp(h - it.y, -2 * dt, 2 * dt); else if (Math.abs(h - it.y) > 0.32 && !it.up) it.fall = true; else if (it.up && h < it.y - 0.3) it.fall = true; if (it.fall) { it.y += clamp(h - it.y, -1.6 * dt, dt); it.tip = Math.min(1.35, it.tip + dt * 2); if (it.tip >= 1.35) { it.fall = false; it.loose = it.kind !== 'flag'; it.up = null; } }
+    else if (!it.loose && !it.up) it.y += (h - it.y) * Math.min(1, dt * 3); it.g.position.set(it.x, it.y, it.z); if (it.tip) it.g.rotation.set(it.tip * (it.loose ? 0.15 : 1), 0, 0); if (it.kind === 'flag' && !it.tip) { const cl = it.g.children[0].getObjectByName('cloth'), p = cl.geometry.attributes.position; if (!cl.geometry.own) { cl.geometry = cl.geometry.clone(); cl.geometry.own = true; } for (let i = 0; i < p.count; i++) { const q = cl.geometry.attributes.position, u = q.getX(i) / 0.34; q.setZ(i, Math.sin(u * 7 - state.t * 6 + it.x) * 0.035 * u); } cl.geometry.attributes.position.needsUpdate = true; cl.geometry.computeVertexNormals(); } }
+  for (const d of state.drops) { d.t += dt; d.g.position.y = d.y + Math.pow(Math.max(0, d.t - 0.18), 1.6) * 3.2; d.g.rotation.z = Math.max(0, d.t - 0.4) * 0.9; if (d.t > 1) { props.remove(d.g); d.gone = true; } } state.drops = state.drops.filter(d => !d.gone);
+  crabs(dt); world.bitsStep(dt);
+}
+function camera(dt) { const c = state.cam, v = dt * (1.2 + c.dist * 0.55), f = (down.has('KeyW') || down.has('ArrowUp') ? 1 : 0) - (down.has('KeyS') || down.has('ArrowDown') ? 1 : 0), r = (down.has('KeyD') || down.has('ArrowRight') ? 1 : 0) - (down.has('KeyA') || down.has('ArrowLeft') ? 1 : 0);
+  c.x = clamp(c.x + (Math.cos(c.yaw) * r - Math.sin(c.yaw) * f) * v, sim.x0 + 1.8, sim.x1 - 1.8); c.z = clamp(c.z + (-Math.sin(c.yaw) * r - Math.cos(c.yaw) * f) * v, sim.z0 + 2, sim.z1 - 1.8); if (down.has('KeyQ')) c.yaw -= dt * 1.3; if (down.has('KeyE')) c.yaw += dt * 1.3; }
+// On a fast monitor the sand's sliding and its sending to the graphics chip wait for the picture after a step, so that no single one carries it all
+let acc = 0, unsent = true, waited = false, stepped = false, live = false, sandDue = 0, frameDt = STEP;
+function settleSand() { const dt = sandDue; sandDue = 0; sim.sand(dt); }
+function drawWorld(cam, mark = 0, hour = hourNow()) { if (world.shown !== sim.holes) { world.shown = sim.holes; world.setHoles(sim.holes); } if (scene !== 'play') { world.markHoles(0, 0, null); world.point(null); } world.u.uMark.value = mark; if (unsent) { if (!stepped || hz <= 90 || waited) { world.upload(sim.pack()); unsent = waited = false; } else waited = true; } world.light(hour, tune.sunrise, tune.sunset); world.draw(cam || state.cam, state.t + (scene === 'pause' ? 0 : Math.max(0, acc)), state.sea, frameDt, state.drops.length > 0 || world.bits.count > 0 || state.crabs.length > 0 || state.items.some(i => i.kind === 'flag' || i.fall));
+  if (audio && audio.surf) { const s = Math.max(0, Math.sin(state.t * 6.283 / tune.wave_period)), n = audio.ac.currentTime; audio.surf.gain.setTargetAtTime(0.30 + s * 0.4, n, 0.3); audio.hiss.gain.setTargetAtTime(0.015 + s * s * 0.09, n, 0.4); state.rub = (state.rub || 0) * Math.pow(0.85, frameDt * 60); audio.rub.gain.setTargetAtTime(state.rub * 0.22, n, 0.05); } }
+function show() { $('hud').classList.toggle('hide', scene !== 'play'); $('title').classList.toggle('hide', scene !== 'title'); $('pause').classList.toggle('hide', scene !== 'pause'); $('settings').classList.toggle('hide', scene !== 'settings'); $('maps').classList.toggle('hide', scene !== 'maps'); }
+function go(s) { scene = s; mouse.use = mouse.click = false; show(); }
+const begin = () => { reset(); go('play'); if (opts.mode === 'full') goFull(); };
+$('start').onclick = () => { startAudio(); begin(); }; $('setup').onclick = () => { startAudio(); openSettings('title'); }; $('setup2').onclick = () => openSettings('pause'); $('resume').onclick = () => go('play'); $('mute').onclick = () => setMuted(!muted); $('fresh').onclick = () => { reset(); go('play'); };
+let mapsFrom = 'title';
+function openMaps(from) { mapsFrom = from; $('mnote').textContent = from === 'pause' ? '다른 해변으로 가면 지금 지은 성은 사라져요' : '고르면 메이커 모드로 바로 시작해요'; $('cards').innerHTML = MAPS.map(m => `<button data-map="${m.id}" aria-current="${m === MAP}"><img src="assets/maps/${m.id}.jpg" alt=""><b>${m.name}</b><span>${m.note}</span></button>`).join(''); go('maps'); }
+function travel(id) { $('wait').classList.remove('hide'); $('maps').classList.add('hide'); setTimeout(() => { try { useMap(id); begin(); drawFrame(); } finally { $('wait').classList.add('hide'); last = clock.now(); } }, 60); } // the message is on the screen before the work begins
+$('choose').onclick = () => { startAudio(); openMaps('title'); }; $('choose2').onclick = () => openMaps('pause'); $('mback').onclick = () => go(mapsFrom); $('cards').onclick = e => { const b = e.target.closest('button'); if (b) travel(b.dataset.map); };
+function photo() { const s = opts.scale, l = lowered; opts.scale = 100; lowered = 1; fit(); world.u.uCurK.value = 0; world.markHoles(0, 0, null); world.point(null); drawWorld(); // at full size, however small the game is drawn
+  canvas.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '모래톱.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }); opts.scale = s; lowered = l; fit(); say('사진을 저장했어요.', 3); chime([880], 0.08); }
+
+const scenes = {
+  title: { update(dt) { world_step(dt); if (pressed('Enter') || pressed('Space')) begin(); }, draw() { world.u.uCurK.value = 0; if (!MAP.old) { const v = MAP.view; drawWorld({ ...v, yaw: v.yaw + Math.sin(state.t * 0.05) * 0.03 }, 0, MAP.viewHour ?? MAP.start); return; } drawWorld({ x: -1.5, z: 0.8, yaw: -0.42 + Math.sin(state.t * 0.05) * 0.08, pitch: 0.27, dist: 9.4 }, 0, 17.6); } },
+  play: {
+    update(dt) {
+      if (pressed('Escape')) { go('pause'); return; } if (pressed('KeyP')) photo(); if (pressed('KeyZ')) back();
+      for (let i = 0; i < 7; i++) if (pressed('Digit' + (i + 1))) pick(i); if (pressed('BracketLeft')) resize(-0.1); if (pressed('BracketRight')) resize(0.1);
+      if (!state.edit && (pressed('Tab') || pressed('KeyR'))) { const id = TOOLS[state.tool].id; if (boring() && pressed('Tab')) { state.bore.shape = (state.bore.shape + 1) % BORES.length; state.bore.sel = 0; } else if (id === 'dig') { state.cut = (state.cut + 1) % CUTS.length; state.bore.sel = 0; } else if (id === 'wall') state.wall = (state.wall + 1) % WALLS.length; else if (id === 'tower' && pressed('Tab')) state.styles[state.kind] = (state.styles[state.kind] + 1) % 3; else if (id === 'tower') state.kind = (state.kind + 1) % 3; menu(); }
+      const drill = boring(); state.cam.still = mouse.use; state.cur = mouse.look ? null : drill ? probe() : aim(); const c = state.cur, use = mouse.use || down.has('Space'), first = mouse.click || pressed('Space'); state.hover = null;
+      if (state.edit) choose(first); else if (c && !state.bore.hold && !(drill && (c.hole || c.wall)) && !(use && !first)) { let b = 0.3; for (const it of state.items) if (it.loose) { const l = Math.hypot(it.x - c.x, it.z - c.z); if (l < b) { b = l; state.hover = it; } } }
+      if (first && state.hover) { const it = state.hover; props.remove(it.g); state.items.splice(state.items.indexOf(it), 1); state.bag[it.kind]++; remember({ took: it }); menu(); chime([988, 1319], 0.07); say(`${DECO.find(d => d[0] === it.kind)[1]}을(를) 주웠어요. 7번 꾸미기에서 쓸 수 있어요.`, 3); mouse.use = false; endStroke(); }
+      else if (drill) { if (state.stroke) endStroke(); if (first) state.used++; bores(first, use); }
+      else if (use && !state.edit) useTool(dt, first); else if (state.stroke) endStroke();
+      reshape();
+      mouse.click = false; canvas.style.cursor = drill && c && !state.hover ? 'none' : mouse.look ? 'grabbing' : state.hover || state.over || drill && state.bore.over ? 'pointer' : state.edit ? 'default' : 'crosshair';
+      world_step(dt); const h = HINTS[state.hint]; if (h && state.t > h[0] && sayT <= 0 && h[1]()) { say(h[2], 7); state.hint++; }
+      if (sayT > 0 && (sayT -= dt) <= 0) $('say').style.opacity = 0;
+    },
+    draw() { const drill = boring(), c = mouse.look ? null : drill || state.edit ? state.cur : aim(), T = TOOLS[state.tool]; world.u.uCurK.value = c && !state.edit && !(boring() && !state.hover) ? 0.85 : 0; { const B = state.bore, on = boring(); world.markHoles(on ? B.sel : 0, on ? B.over : 0, on ? B.ghost : null); world.point(on && c && !state.hover ? c : null, view.h); } if (state.edit) { const k = state.sel + '/' + state.over; if (state.marked !== k) { state.marked = k; world.pick(state.sel, state.over); } } else state.marked = ''; if (c) world.u.uCur.value.set(state.hover ? state.hover.x : c.x, state.hover ? state.hover.z : c.z, state.hover ? 0.24 : reach(), state.hover ? 0 : T.id === 'tower' && squareTower(state.kind, state.styles[state.kind]) ? 1 : T.id === 'dig' && state.cut && state.cut < 3 ? 1 + ((state.cam.yaw % 1.5708) + 1.5708) % 1.5708 : 0); drawWorld(null, state.edit ? 1 : 0); },
+  },
+  settings: { update(dt) { if (pressed('Escape')) { closeSettings(); return; } if (settingsFrom === 'title') world_step(dt); }, draw() { scenes[settingsFrom].draw(); } },
+  maps: { update(dt) { if (pressed('Escape')) { go(mapsFrom); return; } if (mapsFrom === 'title') world_step(dt); }, draw() { scenes[mapsFrom].draw(); } },
+  pause: { update() { if (pressed('Escape') || pressed('Enter')) go('play'); }, draw() { drawWorld(); } },
+  figures: { update(dt) { state.t += dt; }, draw() { world.u.uCurK.value = 0; drawWorld({ x: 0, z: 2.55, yaw: 0, pitch: 0.55, dist: 4.4 }, 0, 10); } },
+};
+function figures() { const add = (g, x, z, n, s = 1.6) => { g.position.set(x, sim.height(x, z), z); g.scale.setScalar(s); props.add(g); names.push([x, z, n]); }, names = []; state.items.forEach(i => props.remove(i.g)); state.items = [];
+  ['소라 소라게', '뿔고둥 소라게', '달팽이 소라게'].forEach((n, i) => { const g = Props.make.crab(i); g.rotation.y = 0.5; add(g, (i - 1) * 1.2, 2.2, n, 2); }); DECO.forEach(([k, n], i) => add(Props.make[k](0), (i - 3) * 0.62, 3.3, n));
+  drawFrame(); $('names').innerHTML = names.map(([x, z, n]) => { const v = new THREE.Vector3(x, sim.height(x, z), z + 0.32).project(world.cam); return `<span style="left:${(v.x + 1) * 50}%;top:${(1 - v.y) * 50}%">${n}</span>`; }).join(''); }
+function castle(quiet = true) { // the castle on the title screen, built with the player's own tools
+  const T = (x, z, k, s) => putTower(x, z, k, s, quiet), W = (a, b, c, d) => sim.wall(a, b, c, d, 0, sim.height(a, b) + 0.6, 0.27, 0.62), g = sim.height(0.6, 1.6);
+  const P = [[-0.9, 0.5], [2.1, 0.5], [2.1, 3], [-0.9, 3]]; P.forEach((p, i) => { const q = P[(i + 1) % 4]; W(p[0], p[1], q[0], q[1]); });
+  for (let i = 0; i < 40; i++) sim.sand(0.05); T(-0.9, 0.5, 0, 0.85); T(2.1, 0.5, 0, 0.85); T(2.1, 3, 2, 0.8); T(-0.9, 3, 2, 0.8); T(0.6, 2, 1, 1.25); T(0.6, 2, 2, 0.8);
+  for (let i = 0; i < 46; i++) { const a = i / 45; for (let j = 0; j < 9; j++) sim.dig(-2 + a * 5.2, -0.45 + Math.sin(a * 3.14) * -0.25, 0.36, 0.05); }
+  [[-0.9, 0.5], [2.1, 0.5], [0.6, 2]].forEach(([x, z]) => { addItem('flag', x, z, false); }); addItem('shell', 0.6, 0.22, false, [0, 0.25, -0.97]).y = g + 0.3; addItem('drift', -1.9, 1.7, false); addItem('star', 1.5, -1.3, true); addItem('shell', -0.7, -1.5, true); state.used = 9; state.hint = 4;
+}
+
+// ---- Loop -----------------------------------------------------------------------------------
+function step() { if (pressed('KeyM')) setMuted(!muted); scenes[scene].update(STEP); hit.clear(); }
+let last;
+function tick() { const now = clock.now(), dt = frameDt = Math.min(now - last, 0.07); acc += dt; last = now; stepped = false; live = true; while (acc >= STEP) { step(); acc -= STEP; stepped = true; } if (sandDue && !stepped) settleSand(); if (scene === 'play') camera(dt); drawFrame(); stepped = live = false; }
+let hudAt = -1;
+function drawFrame() { if (scene === 'play' && Math.floor(state.n / 15) !== hudAt) { hudAt = Math.floor(state.n / 15); hud(); } scenes[scene].draw(); }
+function frame(t) { requestAnimationFrame(frame); if (wait(t)) return; tick(); tally(t); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+window.game = { get scene() { return scene; }, get state() { return state; }, press(c) { hit.add(c); }, hold(c, on) { on ? down.add(c) : down.delete(c); }, get events() { return events; },
+  step(n = 1, draw = true) { for (let i = 0; i < n; i++) { step(); if (scene === 'play') camera(STEP); } if (draw) drawFrame(); } };
+
+if (!chosen) suggest(); bindSettings(); applyOpts();
+where(); reset(); go(params.get('scene') || 'title');
+if (scene === 'title') { if (MAP.old) castle(); else pose(); }
+if (scene === 'figures') figures();
+if (params.get('castle')) { castle(); const to = Number(params.get('castle')); while (state.t < to) world_step(STEP); const v = (params.get('view') || '').split(',').map(Number); if (v.length === 5) Object.assign(state.cam, { x: v[0], z: v[1], yaw: v[2], pitch: v[3], dist: v[4] }); hud(); }
+last = clock.now();
+if (params.get('manual') === '1') drawFrame(); else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>
