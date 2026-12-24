@@ -6,13 +6,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>모래톱</title>
+<title>언바운드</title>
 <meta name="description" content="모래성을 쌓고 밀물을 견디는 브라우저 게임. PC에서 마우스와 키보드로 해요.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="모래톱">
+<meta property="og:title" content="언바운드">
 <meta property="og:description" content="모래성을 쌓고 밀물을 견디는 브라우저 게임. PC에서 마우스와 키보드로 해요.">
 <meta property="og:url" content="https://dbfo1234.github.io/moraetop-play/">
-<meta property="og:image" content="https://dbfo1234.github.io/moraetop-play/preview.jpg">
+<meta property="og:image" content="https://dbfo1234.github.io/moraetop-play/preview.jpg?v=2">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="720">
 <meta name="twitter:card" content="summary_large_image">
@@ -39,6 +39,9 @@
   #opts.rows { flex-direction: column; } #opts.rows div { display: flex; gap: 4px; justify-content: center; } #opts.rows div + div { border-top: 1px solid #e3caa5; padding-top: 5px; } #opts svg { vertical-align: -6px; margin-right: 6px; }
   #opts i { width: 1px; background: #d9bd94; margin: 6px 8px; }
   #opts .bars { gap: 18px !important; align-items: center; } #opts .bars p { margin: 0 12px; font-size: 15px; } #edit { background: #f2dcbb; font-weight: 600; } #edit svg { width: 20px; height: 20px; vertical-align: -5px; margin-right: 6px; } #opts label { display: flex; align-items: center; gap: 10px; font-size: 15px; padding: 5px 8px; } #opts input { width: 150px; height: 24px; margin: 0; accent-color: var(--clay); cursor: pointer; } #opts output { min-width: 48px; font-weight: 700; }
+  #opts .num { gap: 6px; padding: 5px 2px; } #opts .num span { display: flex; align-items: stretch; background: #fffaf0; border: 1.5px solid #cda97a; border-radius: 7px; overflow: hidden; } #opts .num span:focus-within { border-color: var(--sea); box-shadow: 0 0 0 2px var(--sea); }
+  #opts .num input { width: 50px; height: 30px; border: 0; padding: 0 6px; background: none; font: inherit; font-weight: 700; color: var(--ink); text-align: right; cursor: text; outline: none; appearance: textfield; -moz-appearance: textfield; } #opts .num input::-webkit-inner-spin-button { display: none; } #opts .num input::placeholder { color: #8d7667; font-weight: 600; }
+  #opts .num em { display: flex; flex-direction: column; width: 22px; border-left: 1.5px solid #e3caa5; font-style: normal; } #opts .num button { flex: 1; padding: 0; border-radius: 0; font-size: 8px; line-height: 1; color: var(--ink); background: #f2dcbb; } #opts .num button:hover { background: #eec994; } #opts .num button + button { border-top: 1px solid #e3caa5; }
   #say { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); max-width: 520px; text-align: center; background: var(--ink); color: var(--paper); border-radius: 14px; padding: 13px 22px; font-size: 17px; line-height: 1.5; transition: opacity .4s; }
   .screen { position: absolute; inset: 0; display: flex; zoom: var(--ui); }
   #title { align-items: center; background: linear-gradient(90deg, rgba(48,28,20,.80), rgba(48,28,20,.42) 42%, rgba(48,28,20,0) 68%); color: #fff6e6; }
@@ -75,7 +78,7 @@
   <div id="folk"><div>서 있는 탑<b id="ntower">0</b></div><div>소라게 이웃<b id="ncrab">0</b></div></div>
   <div id="fps" class="hide"></div><div id="say" style="opacity:0"></div><div id="opts"></div><div id="bar"></div>
 </div>
-<div id="title" class="screen hide"><div><h1>모래톱</h1><p>물이 빠진 해변에 성을 지으세요.<br>밀물을 견딘 탑에는 소라게가 이사 옵니다.</p>
+<div id="title" class="screen hide"><div><h1>언바운드</h1><p>물이 빠진 해변에 성을 지으세요.<br>밀물을 견딘 탑에는 소라게가 이사 옵니다.</p>
   <dl><dt>왼쪽 드래그</dt><dd>고른 도구 쓰기</dd><dt>오른쪽 드래그</dt><dd>둘러보기, 휠로 확대</dd><dt>WASD</dt><dd>이동</dd><dt>1–7</dt><dd>도구 고르기, [ ] 로 크기</dd><dt>Z / P / Esc</dt><dd>되감기 (Ctrl+Z) / 사진 / 쉬기</dd></dl>
   <p id="where"></p><div class="modes"><button class="go" id="start"><b>메이커 모드</b><span>자유롭게 성 짓기 (Enter)</span></button><button id="defense" disabled><b>디펜스 모드</b><span>준비 중이에요</span></button></div>
   <div class="row"><button class="plain" id="choose">해변 고르기</button><button class="plain" id="setup">설정</button></div></div></div>
@@ -107,15 +110,20 @@ addEventListener('resize', fit);
 
 // ---- Input --------------------------------------------------------------------------------
 const down = new Set(), hit = new Set(), pressed = c => hit.has(c);
-const mouse = { x: innerWidth / 2, y: innerHeight / 2, use: false, look: false, click: false };
+const mouse = { x: innerWidth / 2, y: innerHeight / 2, use: false, look: false, click: false, far: 0, locked: false };
 addEventListener('keydown', e => { startAudio(); if (e.code !== 'Escape' && e.target.closest && e.target.closest('button, select, input')) return; if (!e.repeat) { down.add(e.code); hit.add(e.code); } if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow') || (e.ctrlKey && e.code === 'KeyZ')) e.preventDefault(); });
-addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', () => { down.clear(); mouse.use = mouse.look = false; });
+addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', () => { down.clear(); mouse.use = false; endLook(); });
+// Turning the view holds the pointer in place, so that it never leaves the window while the right button is down; and the browser's own menu stays away wherever the button is let go
+function endLook() { mouse.look = false; mouse.far = 0; if (document.pointerLockElement) document.exitPointerLock(); }
+function grip(c) { if (document.pointerLockElement || !c.requestPointerLock) return; try { const p = c.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* without it the view still turns, up to the edge of the screen */ } }
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { mouse.locked = true; if (!mouse.look) document.exitPointerLock(); } else if (mouse.locked) { mouse.locked = false; mouse.look = false; } });
+addEventListener('contextmenu', e => e.preventDefault(), true);
+addEventListener('pointerup', e => { if (e.button === 0) mouse.use = false; else endLook(); }); addEventListener('pointercancel', () => { mouse.use = false; endLook(); });
 const place = e => { mouse.x = e.clientX - view.x; mouse.y = e.clientY - view.y; };
 function listen(canvas) {
-canvas.addEventListener('pointerdown', e => { startAudio(); place(e); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); canvas.setPointerCapture(e.pointerId); if (e.button === 0) mouse.use = mouse.click = true; else mouse.look = true; });
-canvas.addEventListener('pointermove', e => { if (mouse.look && scene === 'play') { const c = state.cam; const k = opts.sens / 100; c.yaw -= e.movementX * 0.005 * k; c.pitch = clamp(c.pitch + e.movementY * 0.004 * k * (opts.invert ? -1 : 1), 0.1, 1.45); } place(e); });
-addEventListener('pointerup', e => { if (e.button === 0) mouse.use = false; else mouse.look = false; });
-canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => { startAudio(); place(e); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); canvas.setPointerCapture(e.pointerId); if (e.button === 0) mouse.use = mouse.click = true; else { mouse.look = true; mouse.far = 0; } });
+canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { if (mouse.look && !(e.buttons & 6)) endLook(); if (mouse.use && !(e.buttons & 1)) mouse.use = false; } // a button let go where the page could not see it
+  if (mouse.look && scene === 'play') { const c = state.cam, k = opts.sens / 100, x = clamp(e.movementX, -200, 200), y = clamp(e.movementY, -200, 200); c.yaw -= x * 0.005 * k; c.pitch = clamp(c.pitch + y * 0.004 * k * (opts.invert ? -1 : 1), 0.1, 1.45); if ((mouse.far += Math.abs(x) + Math.abs(y)) > 4) grip(canvas); } if (!mouse.locked) place(e); });
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (scene === 'play') state.cam.dist = clamp(state.cam.dist * Math.exp(e.deltaY * 0.001), 2.2, tune.view_far); }, { passive: false });
 }
 listen(canvas);
@@ -161,18 +169,38 @@ const CUTS = [['곧게 파기', 'M2 4h8v13h14V4h8'], ['왼쪽 대각선', 'M2 4h
 $('bar').innerHTML = TOOLS.map((t, i) => `<button data-i="${i}" title="${i + 1}">${t.icon}${t.name}</button>`).join('');
 $('bar').insertAdjacentHTML('beforeend', `<button id="rewind" title="Ctrl+Z" disabled>${ico('<path d="M12 7L5 14l7 7"/><path d="M5 14h16a8 8 0 010 16h-8"/>')}되감기<small id="left"></small></button>`);
 $('bar').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'rewind') { back(); b.blur(); } else { pick(+b.dataset.i); b.blur(); } };
-$('opts').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const on = b.id === 'edit' && !state.edit; endEdit(); state.edit = on; if (b.dataset.c) { state.cut = +b.dataset.c; state.bore.sel = 0; } if (b.dataset.b) { state.bore.shape = +b.dataset.b; state.bore.sel = 0; } if (b.dataset.k) state.kind = +b.dataset.k; if (b.dataset.s) state.styles[state.kind] = +b.dataset.s; if (b.dataset.w) state.wall = +b.dataset.w; if (b.dataset.d) state.deco = b.dataset.d; b.blur(); menu(); };
-$('opts').addEventListener('input', e => { const k = e.target.dataset.k, v = +e.target.value; if (k === 'hole') { widen(v); return; } const S = state.edit ? work() : state.scale[TOOLS[state.tool].id]; if (!S) return; S[k] = v; S.dirty = true; e.target.nextElementSibling.textContent = S[k].toFixed(1) + '배'; });
-for (const n of ['change', 'pointerup']) $('opts').addEventListener(n, e => { finish(); state.bore.wide = false; e.target.blur(); }); // give the keys back to the camera
+$('opts').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.u) { if (!e.detail) bump(b.closest('.num').querySelector('input'), +b.dataset.u); return; } const on = b.id === 'edit' && !state.edit; endEdit(); state.edit = on; if (b.dataset.c) { state.cut = +b.dataset.c; state.bore.sel = 0; } if (b.dataset.b) { state.bore.shape = +b.dataset.b; state.bore.sel = 0; } if (b.dataset.k) state.kind = +b.dataset.k; if (b.dataset.s) state.styles[state.kind] = +b.dataset.s; if (b.dataset.w) state.wall = +b.dataset.w; if (b.dataset.d) state.deco = b.dataset.d; b.blur(); menu(); };
+$('opts').addEventListener('input', e => { if (e.target.dataset.n) { typed(e.target); return; } const k = e.target.dataset.k, v = +e.target.value; if (k === 'hole') { widen(v); return; } const S = state.edit ? work() : state.scale[TOOLS[state.tool].id]; if (!S) return; S[k] = v; S.dirty = true; e.target.nextElementSibling.textContent = S[k].toFixed(1) + '배'; });
+for (const n of ['change', 'pointerup']) $('opts').addEventListener(n, e => { finish(); state.bore.wide = false; if (e.target.type !== 'number') e.target.blur(); else if (n === 'change') typed(e.target, true); }); // give the keys back to the camera
+// The numbers beside the shapes of a hole: they set the hole that is chosen, and the next one bored. An empty angle leaves the way it runs to the sand
+const cm = v => Math.round(v * 100), NUMS = { wide: ['넓이', 'cm', 1, () => cm(tune.least_scale * tune.hole_wide), () => cm(tune.most_scale * tune.hole_wide), '구멍의 넓이'], long: ['길이', 'cm', 10, () => cm(tune.hole_start), () => cm(tune.hole_long), '구멍을 뚫는 길이'], angle: ['각도', '°', 5, () => -60, () => 60, '0은 똑바로, +는 위로, -는 아래로. 비우면 자동'] };
+const numBoxes = () => Object.entries(NUMS).map(([k, [n, u, , lo, hi, t]]) => `<label class="num" title="${t} (${lo()} ~ ${hi()})">${n}<span><input type="number" data-n="${k}" min="${lo()}" max="${hi()}" step="1" placeholder="${k === 'angle' ? '자동' : ''}" value="${num(k) ?? ''}"><em><button data-u="1" tabindex="-1" aria-label="${n} 늘리기">▲</button><button data-u="-1" tabindex="-1" aria-label="${n} 줄이기">▼</button></em></span>${u}</label>`).join('');
+function num(k) { const B = state.bore, h = holeOf(B.sel); return k === 'wide' ? cm(holeSize() * tune.hole_wide) : k === 'long' ? (h ? cm(h.depth * Math.hypot(1, h.slope)) : B.long ?? cm(tune.hole_start)) : h ? Math.round(Math.atan(h.slope) * 57.2958) || 0 : B.angle; }
+function nums(all) { for (const i of $('opts').querySelectorAll('[data-n]')) if (all || i !== document.activeElement) i.value = num(i.dataset.n) ?? ''; const r = $('opts').querySelector('[data-k=hole]'); if (r) { r.value = holeSize(); r.nextElementSibling.textContent = holeSize().toFixed(1) + '배'; } }
+function setNum(k, v) { // v null: left to the sand
+  const B = state.bore, h = holeOf(B.sel), [, , , lo, hi] = NUMS[k]; if (v !== null) v = clamp(Math.round(v), lo(), hi()); const was = num(k); if (v === was) return; const size = B.size; if (k === 'wide') B.size = v / 100 / tune.hole_wide; else B[k] = v;
+  if (h && v !== null) { const n = sim.bore({ ...h, ...(k === 'wide' ? { size: B.size, depth: h.through ? 99 : h.depth } : k === 'long' ? { depth: v / 100 / Math.hypot(1, h.slope) } : leanTo(h, v)) }), bad = !n || sim.clash(n);
+    if (bad) { if (k === 'wide') B.size = size; say(n ? '다른 구멍과 닿아서 그렇게 바꿀 수 없어요.' : k === 'angle' ? `여기서는 ${v}°로 뚫을 수 없어요.` : '여기서는 그렇게 바꿀 수 없어요.', 3); return; }
+    if (!B.kept || B.kept !== latest() || B.keptOn !== h.id) { keep(); B.kept = latest(); B.keptOn = h.id; } sim.setHoles(sim.holes.map(q => q.id === h.id ? n : q)); state.rub = 1; // changes in a row are one step for the rewind
+    if (k === 'long' && num('long') < v - 1) say(`여기서는 ${num('long')}cm까지 뚫려요.`, 3); }
+}
+function leanTo(h, v) { const w = sim.objs.get(h.wall), x = h.x + h.nx * h.face, z = h.z + h.nz * h.face, y = h.floor + h.slope * h.face + h.high / 2, lean = Math.tan(v / 57.2958), depth = h.depth * Math.hypot(1, h.slope) / Math.hypot(1, lean); if (!v && w && w.type === 'wall') { const q = sim.wallAt(h.wall, x, z); return { across: true, x: q.x, z: q.z, y, lean: 0, depth: h.through ? 99 : depth }; } return { across: false, x, z, y, lean, depth }; } // the same opening, with the hole running another way from it
+function typed(i, done) { const k = i.dataset.n, t = i.value.trim(), [, , , lo, hi] = NUMS[k], v = t === '' ? null : +t; if (v === null ? k === 'angle' && done && !holeOf(state.bore.sel) : done || v >= lo() && v <= hi()) setNum(k, v); else if (v === null && done && k === 'angle') state.bore.angle = null; if (done) nums(true); else nums(); }
+function bump(i, by) { const k = i.dataset.n, s = NUMS[k][2], v = num(k) ?? 0, to = Math.abs(v % s) < 0.01 ? v + by * s : by > 0 ? Math.ceil(v / s) * s : Math.floor(v / s) * s; setNum(k, to); nums(true); }
+let press = 0; const letGo = () => { clearTimeout(press); press = 0; }; for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, letGo);
+$('opts').addEventListener('pointerdown', e => { const b = e.target.closest('[data-u]'); if (!b || e.button) return; e.preventDefault(); const i = b.closest('.num').querySelector('input'), go = wait => { if (!i.isConnected) return; bump(i, +b.dataset.u); press = setTimeout(go, wait, 70); }; letGo(); go(420); }); // held down it goes on counting
+$('opts').addEventListener('keydown', e => { const i = e.target; if (i.type !== 'number') return; if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); bump(i, e.code === 'ArrowUp' ? 1 : -1); i.select(); } else if (e.code === 'Escape') { i.value = num(i.dataset.n) ?? ''; i.blur(); e.stopPropagation(); } else if (e.code === 'Enter' || e.code === 'NumpadEnter') i.blur(); });
+$('opts').addEventListener('focusin', e => { if (e.target.type === 'number') e.target.select(); });
 const reach = () => { const T = TOOLS[state.tool], S = state.scale[T.id]; return T.r * (S ? S.thick : state.size); }; // the tool's radius
 function resize(by) { if (boring()) { widen(clamp(Math.round((holeSize() + by) * 10) / 10, tune.least_scale, tune.most_scale)); state.bore.wide = false; menu(); return; } const S = state.edit ? work() : state.scale[TOOLS[state.tool].id]; if (S) { S.thick = clamp(Math.round((S.thick + by) * 10) / 10, tune.least_scale, tune.most_scale); S.dirty = true; finish(); menu(); } else if (state.edit) return; else state.size = clamp(state.size + by, 0.5, 1.8); }
 function pick(i) { endEdit(); state.tool = i; state.bore.sel = 0; menu(); }
 function menu() {
+  if (boring() && document.activeElement && document.activeElement.dataset.n) { nums(); return; } // not while a number is being typed
   [...$('bar').children].forEach((b, i) => b.classList.toggle('on', i === state.tool)); const id = TOOLS[state.tool].id, o = $('opts'); o.classList.toggle('hide', !['dig', 'wall', 'tower', 'deco'].includes(id)); o.classList.toggle('rows', id === 'tower' || id === 'wall' || boring());
   const S = state.edit ? sim.objs.get(state.sel) : state.scale[id], off = state.edit ? 'disabled' : '', kind = S && state.edit && id === 'tower' ? S.kind : state.kind, style = !state.edit ? (id === 'wall' ? state.wall : state.styles[kind]) : S ? S.style : -1, bar = (k, n) => `<label>${n}<input type="range" data-k="${k}" min="${tune.least_scale}" max="${tune.most_scale}" step="0.1" value="${S[k]}"><output>${S[k].toFixed(1)}배</output></label>`, bars = '<div class="bars">' + (S ? bar('thick', '두께') + bar('tall', '높이') : `<p>${sim.objs.size ? '고칠 성벽이나 탑을 클릭하세요' : '아직 고칠 성벽이나 탑이 없어요'}</p>`)
     + `<button id="edit" class="${state.edit ? 'on' : ''}" title="이미 만든 것의 두께와 높이 바꾸기">${ico('<path d="M6 30l2-8L24 6l6 6-16 16z" fill="currentColor" fill-opacity=".25"/><path d="M20 10l6 6"/>')}수정</button></div>`;
   if (id === 'wall') o.innerHTML = '<div>' + optButtons(WALLS, 'w', style, off) + '</div>' + bars;
-  if (id === 'dig') o.innerHTML = '<div>' + CUTS.map(([n, d], i) => `<button data-c="${i}" class="${i === state.cut ? 'on' : ''}"><svg viewBox="0 0 34 20" width="34" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${n}</button>`).join('') + '</div>' + (boring() ? '<div class="bars"><div>' + optButtons(BORES, 'b', state.bore.shape) + `</div><label>두께<input type="range" data-k="hole" min="${tune.least_scale}" max="${tune.most_scale}" step="0.1" value="${holeSize()}"><output>${holeSize().toFixed(1)}배</output></label></div>` : '');
+  if (id === 'dig') o.innerHTML = '<div>' + CUTS.map(([n, d], i) => `<button data-c="${i}" class="${i === state.cut ? 'on' : ''}"><svg viewBox="0 0 34 20" width="34" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${n}</button>`).join('') + '</div>' + (boring() ? '<div class="bars"><div>' + optButtons(BORES, 'b', state.bore.shape) + `</div>${numBoxes()}<label>두께<input type="range" data-k="hole" min="${tune.least_scale}" max="${tune.most_scale}" step="0.1" value="${holeSize()}"><output>${holeSize().toFixed(1)}배</output></label></div>` : '');
   if (id === 'tower') o.innerHTML = '<div>' + KINDS.map((k, i) => `<button ${off} data-k="${i}" class="${i === kind && style >= 0 ? 'on' : ''}">${k}</button>`).join('') + '<i></i>' + optButtons(STYLES[kind], 's', style, off) + '</div>' + bars;
   if (id === 'deco') o.innerHTML = DECO.map(([k, n]) => { const c = k === 'flag' ? 1 : state.bag[k]; return `<button data-d="${k}" class="${k === state.deco ? 'on' : ''}" ${c ? '' : 'disabled'}>${n}${k === 'flag' ? '' : ' ' + c}</button>`; }).join('');
 }
@@ -184,8 +212,8 @@ const tideAt = t => tune.tide_low + (tune.tide_high - tune.tide_low) * (0.5 - 0.
 function reset() {
   sim.sea = tune.tide_low; sim.reset(); props.clear(); undo.length = 0; rewound = 0; counted(); world.bits.list.length = 0;
   state = { t: 0, sea: tune.tide_low, tides: 0, tool: 3, kind: 0, styles: [0, 0, 0], wall: 0, cut: 0, size: 1, scale: { wall: { thick: 1, tall: 1 }, tower: { thick: 1, tall: 1 } }, deco: 'flag', bag: { shell: 2, conch: 1, star: 1, pebble: 1, weed: 0, drift: 0 },
-    cam: { ...MAP.cam, dist: MAP.old ? tune.view_near : MAP.cam.dist }, towers: [], crabs: [], items: [], drops: [], used: 0, moved: 0, hint: 0, cur: null, stroke: null, edit: false, sel: 0, over: 0, work: null,
-    bore: { shape: 0, size: 1, sel: 0, over: 0, ghost: null, hold: null, wide: false } };
+    cam: { ...MAP.cam, dist: MAP.old ? tune.view_near : MAP.cam.dist }, towers: [], crabs: [], items: [], drops: [], used: 0, moved: 0, hint: 0, cur: null, stroke: null, edit: false, sel: 0, over: 0, work: null, told: {},
+    bore: { shape: 0, size: 1, long: null, angle: null, sel: 0, over: 0, ghost: null, hold: null, wide: false, kept: null, keptOn: 0 } };
   sim.sea = state.sea; if (calmOn !== MAP.id) { calm = null; calmOn = MAP.id; } if (calm) { for (const k in calm) if (ArrayBuffer.isView(calm[k])) sim[k].set(calm[k]); else sim[k] = calm[k]; sim.whole = true; } else { const was = {}; for (const k in sim) if (ArrayBuffer.isView(sim[k])) was[k] = sim[k].slice(); for (let i = 0; i < 150; i++) sim.water(STEP); calm = {}; for (const k in sim) { const v = sim[k]; if (typeof v === 'number') calm[k] = v; else if (ArrayBuffer.isView(v) && (!was[k] || v.some((q, i) => q !== was[k][i]))) calm[k] = v.slice(); } }
   if (MAP.fort) fort(...MAP.fort); wash(10, -4.5, 0); menu(); hud();
 }
@@ -211,12 +239,17 @@ function addItem(kind, x, z, loose, normal, n = state.items.length) {
   if (kind === 'flag') m.rotation.y = 0.4; state.items.push(it); return it;
 }
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const EDGE = 0.5, margin = () => ['tower', 'wall'].includes(TOOLS[state.tool].id) && !state.edit ? Math.max(EDGE, reach() + 0.12) : EDGE; // how near the hand comes to the edge of the grid: onto the pebbles, and with towers and walls as near as they still fit
+function reachable(x, z, y) { // the place to work at for a place pointed at: a little past the edge, or anywhere past it while a stroke is under way, is the edge itself
+  const m = margin(); if (!sim.inside(x, z, m)) { if (!state.stroke && !sim.inside(x, z, -1.6)) return null; x = clamp(x, sim.x0 + m + 1e-3, sim.x1 - m - 1e-3); z = clamp(z, sim.z0 + m + 1e-3, sim.z1 - m - 1e-3); y = sim.height(x, z); }
+  return solid(x, z) ? null : { x, z, y };
+}
 function aim() { // where the pointer meets the sand or the water on it. Digging, piling and walls aim at the ground as the stroke began, so changing it does not pull the aim away
   const dig = TOOLS[state.tool].id === 'dig', from = dig && state.stroke && state.stroke.base, top = (x, z) => !dig ? (state.stroke && state.stroke.top0 ? sim.sample(state.stroke.top0, x, z) : sim.height(x, z) + (sim.inside(x, z, 0.5) ? sim.sample(sim.W, x, z) : 0)) : Math.max(beach(x, z), from ? sim.sample(from, x, z) : sim.height(x, z));
   ndc.set(mouse.x / view.w * 2 - 1, 1 - mouse.y / view.h * 2); world.cam.updateMatrixWorld(); ray.setFromCamera(ndc, world.cam); const o = ray.ray.origin, d = ray.ray.direction; let a = 0;
   for (let t = 0.3; t < 130; t += 0.06 + t * 0.003) { const x = o.x + d.x * t, z = o.z + d.z * t;
     if (o.y + d.y * t < top(x, z)) { let b = t; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (o.y + d.y * m < top(o.x + d.x * m, o.z + d.z * m)) b = m; else a = m; }
-      const px = o.x + d.x * a, pz = o.z + d.z * a; return sim.inside(px, pz, 1.2) && !solid(px, pz) ? { x: px, z: pz, y: o.y + d.y * a } : null; } a = t; } return null;
+      return reachable(o.x + d.x * a, o.z + d.z * a, o.y + d.y * a); } a = t; } return null;
 }
 // Rewind goes back up to five actions, the last one first: changes to the sand, and decorations put down or picked up
 function counted() { $('rewind').disabled = !undo.length; $('left').textContent = `${rewound ? '-' + rewound : 0} / -${tune.rewinds}`; }
@@ -245,17 +278,18 @@ function choose(first) { // edit mode: the pointer picks an object instead of us
 const holeOf = id => sim.holes.find(h => h.id === id), holeSize = () => { const h = holeOf(state.bore.sel); return h ? h.size : state.bore.size; };
 function probe() { // where the pointer meets the sand, looking into the holes as well
   ndc.set(mouse.x / view.w * 2 - 1, 1 - mouse.y / view.h * 2); world.cam.updateMatrixWorld(); ray.setFromCamera(ndc, world.cam); const o = ray.ray.origin, d = ray.ray.direction; let a = 0, hole = null;
-  const p = t => [o.x + d.x * t, o.y + d.y * t, o.z + d.z * t], solid = t => { const [x, y, z] = p(t); if (y >= sim.height(x, z)) return false; const h = sim.inHole(x, y, z, 0); if (h) hole = hole || h; return !h; };
-  for (let t = 0.3; t < 130; t += 0.04 + t * 0.002) { if (solid(t)) { let b = t; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (solid(m)) b = m; else a = m; }
-    const [x, y, z] = p(a); if (!sim.inside(x, z, 1.2) || solid(x, z)) return null; hole = hole || sim.inHole(x, y, z, 0.04); return { x, y, z, hole, wall: hole ? hole.wall : sim.near(x, z, 0.12), dx: d.x, dz: d.z }; } a = t; } return null;
+  const p = t => [o.x + d.x * t, o.y + d.y * t, o.z + d.z * t], within = t => { const [x, y, z] = p(t); if (y >= sim.height(x, z)) return false; const h = sim.inHole(x, y, z, 0); if (h) hole = hole || h; return !h; };
+  for (let t = 0.3; t < 130; t += 0.04 + t * 0.002) { if (within(t)) { let b = t; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (within(m)) b = m; else a = m; }
+    const [x, y, z] = p(a); if (!sim.inside(x, z, EDGE + 0.2) || solid(x, z)) return null; /* a trunk or a rock */ hole = hole || sim.inHole(x, y, z, 0.04); return { x, y, z, hole, wall: hole ? hole.wall : sim.near(x, z, 0.12), dx: d.x, dz: d.z }; } a = t; } return null;
 }
 function newHole(c) { // the hole a click here would bore, its middle at the place pointed at: straight across a wall, straight into a slope, and slanting down where the sand is flat
-  const B = state.bore, o = sim.objs.get(c.wall), [gx, gz, g] = sim.steep(c.x, c.z), l = Math.hypot(c.dx, c.dz) || 1, vx = c.dx / l, vz = c.dz / l, h = { id: 0, wall: c.wall, x: c.x, y: c.y, z: c.z, shape: B.shape, size: B.size, depth: tune.hole_start };
-  if (o && o.type === 'wall') { const q = sim.wallAt(c.wall, c.x, c.z), up = g > 0.5, k = up ? q.nx * gx + q.nz * gz : q.nx * vx + q.nz * vz, way = k < 0 ? -1 : 1, n = !up || Math.abs(k) > 0.6 ? sim.bore({ ...h, across: true, x: q.x, z: q.z, nx: q.nx * way, nz: q.nz * way }) : null; if (n) return n; }
-  const way = g > 0.25 ? { nx: gx, nz: gz } : { nx: vx, nz: vz }; return (g > 0.2 ? sim.bore({ ...h, ...way, lean: g < 0.45 ? (g / 0.45 - 1) * 0.9 : 0 }) : null) || sim.bore({ ...h, ...way, lean: -0.9 });
+  const B = state.bore, o = sim.objs.get(c.wall), [gx, gz, g] = sim.steep(c.x, c.z), l = Math.hypot(c.dx, c.dz) || 1, vx = c.dx / l, vz = c.dz / l, h = { id: 0, wall: c.wall, x: c.x, y: c.y, z: c.z, shape: B.shape, size: B.size, depth: tune.hole_start }, long = n => n && B.long ? sim.bore({ ...n, depth: B.long / 100 / Math.hypot(1, n.slope) }) : n;
+  if (B.angle !== null && !(B.angle === 0 && o && o.type === 'wall')) { let w = g > 0.25 ? [gx, gz] : [vx, vz]; if (o && o.type === 'wall') { const q = sim.wallAt(c.wall, c.x, c.z), k = q.nx * vx + q.nz * vz < 0 ? -1 : 1; w = [q.nx * k, q.nz * k]; } return long(sim.bore({ ...h, nx: w[0], nz: w[1], lean: Math.tan(B.angle / 57.2958) })); } // the angle asked for, or none
+  if (o && o.type === 'wall') { const q = sim.wallAt(c.wall, c.x, c.z), up = g > 0.5, k = up ? q.nx * gx + q.nz * gz : q.nx * vx + q.nz * vz, way = k < 0 ? -1 : 1, n = !up || Math.abs(k) > 0.6 ? sim.bore({ ...h, across: true, x: q.x, z: q.z, nx: q.nx * way, nz: q.nz * way }) : null; if (n) return long(n); }
+  const way = g > 0.25 ? { nx: gx, nz: gz } : { nx: vx, nz: vz }; return long((g > 0.2 ? sim.bore({ ...h, ...way, lean: g < 0.45 ? (g / 0.45 - 1) * 0.9 : 0 }) : null) || sim.bore({ ...h, ...way, lean: -0.9 }));
 }
 function setHole(id, change) { const h = holeOf(id), n = h && sim.bore({ ...h, ...change }); if (!n || sim.clash(n)) return false; sim.setHoles(sim.holes.map(q => q.id === id ? n : q)); state.rub = 1; return true; }
-function widen(v) { const B = state.bore, h = holeOf(B.sel); if (h && v !== h.size) { if (!B.wide) { keep(); B.wide = true; } if (setHole(h.id, { size: v, depth: h.through ? 99 : h.depth })) B.size = v; else say('옆 구멍과 닿아서 더 넓힐 수 없어요.', 3); } else if (!h) B.size = v; const i = $('opts').querySelector('[data-k=hole]'); if (i) { i.value = holeSize(); i.nextElementSibling.textContent = holeSize().toFixed(1) + '배'; } }
+function widen(v) { const B = state.bore, h = holeOf(B.sel); if (h && v !== h.size) { if (!B.wide) { keep(); B.wide = true; } if (setHole(h.id, { size: v, depth: h.through ? 99 : h.depth })) B.size = v; else say('옆 구멍과 닿아서 더 넓힐 수 없어요.', 3); } else if (!h) B.size = v; nums(); }
 function hold(h, dead, kept) { // which way on the screen the hole runs, and how far a pixel goes
   const at = t => new THREE.Vector3(h.x + h.nx * t, h.floor + h.slope * t + h.high / 2, h.z + h.nz * t).project(world.cam), a = at(h.face - 0.25), b = at(h.face + 0.25), sx = (b.x - a.x) * view.w, sy = (a.y - b.y) * view.h, l = Math.hypot(sx, sy) || 1, k = Math.max(l, 110);
   state.bore.hold = { id: h.id, x: mouse.x, y: mouse.y, ux: sx / l / k, uy: sy / l / k, depth: h.depth, dead, kept };
@@ -265,10 +299,10 @@ function bores(first, use) {
   if (g && !use) { B.hold = null; if (g.moved) { thud(420, 0.2, 0.4); const h = holeOf(g.id); if (h && h.through) say('구멍이 반대쪽까지 뚫렸어요.', 3); } }
   else if (g) { let dx = mouse.x - g.x, dy = mouse.y - g.y; if (g.dead) { if (Math.hypot(dx, dy) < g.dead) return; g.dead = 0; g.x = mouse.x; g.y = mouse.y; return; }
     const h = holeOf(g.id), to = clamp(g.depth + dx * g.ux + dy * g.uy, tune.hole_start, h ? h.long : 9); if (!h) { B.hold = null; return; } if (Math.abs(to - h.depth) < 0.004) return; if (!g.kept) { keep(); g.kept = true; } g.moved = true;
-    if (setHole(g.id, { depth: to })) { if (rng() < 0.4) world.spray(h.x + h.nx * h.face, h.floor + h.slope * h.face + 0.08, h.z + h.nz * h.face, 2, 0.5); } else if (sayT <= 0) say('다른 구멍과 만나서 더 뚫을 수 없어요.', 3); return; }
+    if (setHole(g.id, { depth: to })) { nums(); if (rng() < 0.4) world.spray(h.x + h.nx * h.face, h.floor + h.slope * h.face + 0.08, h.z + h.nz * h.face, 2, 0.5); } else if (sayT <= 0) say('다른 구멍과 만나서 더 뚫을 수 없어요.', 3); return; }
   if (!c) return; if (c.hole) { if (first) { Object.assign(B, { sel: c.hole.id, shape: c.hole.shape, size: c.hole.size }); hold(c.hole, 4, false); thud(900, 0.1, 0.3); menu(); } return; }
   if (state.hover) return; const n = newHole(c), bad = n && sim.clash(n); if (n && !bad) B.ghost = n; if (!first) return;
-  if (!n || bad || sim.holes.length >= HOLES - 1) { const had = B.sel; B.sel = 0; menu(); if (!had || n) say(bad ? '옆 구멍과 너무 가까워요. 조금 떨어진 곳을 눌러 주세요.' : n ? '구멍을 더 만들 수 없어요.' : '여기는 모래가 너무 얕아서 구멍을 뚫을 수 없어요.', 3); return; }
+  if (!n || bad || sim.holes.length >= HOLES - 1) { const had = B.sel; B.sel = 0; menu(); if (!had || n) say(bad ? '옆 구멍과 너무 가까워요. 조금 떨어진 곳을 눌러 주세요.' : n ? '구멍을 더 만들 수 없어요.' : B.angle !== null ? `여기서는 ${B.angle}°로 뚫을 수 없어요. 각도를 바꾸거나 비워 보세요.` : '여기는 모래가 너무 얕아서 구멍을 뚫을 수 없어요.', 3); return; }
   keep(); n.id = sim.nextHole++; sim.setHoles([...sim.holes, n]); B.sel = n.id; B.ghost = null; hold(n, 14, true); menu(); thud(520, 0.18, 0.5); world.spray(n.x + n.nx * n.face, n.floor + n.slope * n.face + n.high * 0.4, n.z + n.nz * n.face, 10, 0.7);
   if (!B.told) { B.told = true; say('구멍을 꾹 누른 채 마우스를 앞으로 밀면 길게 뚫리고, 당기면 돌아와요.', 6); }
 }
@@ -276,9 +310,9 @@ const firmness = (thick, tall) => Math.sqrt(Math.max(1, tall / Math.min(1, thick
 function putTower(x, z, kind, thick, quiet, style = 0, tall = 0.45 + 0.55 * thick) { const r = 0.72 * thick, h = tune.tower_height * tall, t = sim.tower(x, z, r, h, kind, style, firmness(thick, tall)); Object.assign(sim.objs.get(t.id), { thick, tall }); t.top = sim.highest(x, z, r * 0.9); state.towers.push(t);
   if (!quiet) { const b = Props.make.bucket(squareTower(kind, style) ? 1 : 0); b.scale.set(r, t.peak * 1.02, r); b.position.set(x, t.g, z); props.add(b); state.drops.push({ g: b, t: 0, y: t.g }); thud(320, 0.35, 0.9); world.spray(x, t.g + 0.1, z, 22, 1.1); } hud(); return t; }
 function useTool(dt, first) {
-  const c = state.cur, T = TOOLS[state.tool], r = reach(), S = state.scale[T.id]; if (!c) { endStroke(); return; }
+  const c = state.cur, T = TOOLS[state.tool], r = reach(), S = state.scale[T.id]; if (!c) { if (first) endStroke(); else if (state.stroke) state.stroke.gap = true; return; } // over the sky or a trunk the stroke waits
   if (first) { endStroke(); if (T.id !== 'deco') keep(); state.stroke = { x: c.x, z: c.z, len: 0, top: sim.height(c.x, c.z) + tune.wall_height * (S ? S.tall : 1) }; state.used++; }
-  const s = state.stroke; if (!s) return; state.rub = 1;
+  const s = state.stroke; if (!s) return; state.rub = 1; if (s.gap) { s.gap = false; s.x = c.x; s.z = c.z; }
   if (T.id === 'dig') { // a click is one dig, a drag cuts a trench one dig deep, holding still keeps digging down
     const scoop = tune.dig_scoop * Math.min(1, 0.4 + 0.6 * state.size), way = state.cut === 1 ? -1 : 1; let fresh = first;
     if (first) Object.assign(s, { base: latest().s.H, cut: { scoop, now: scoop }, ax: Math.cos(state.cam.yaw) * way, az: -Math.sin(state.cam.yaw) * way, hx: c.x, hz: c.z, held: 0 });
@@ -288,8 +322,8 @@ function useTool(dt, first) {
     const moved = first || fresh || c.x !== s.x || c.z !== s.z; if (moved) for (let i = 1; i <= k; i++) sim.cut(s.x + (c.x - s.x) * i / k, s.z + (c.z - s.z) * i / k, r, s.cut, s.base, state.cut ? 1 : 0, s.ax, s.az); s.x = c.x; s.z = c.z;
     if (fresh) { thud(520, 0.16, 0.35); world.spray(c.x, beach(c.x, c.z) + 0.05, c.z, 8, 0.9); } else if (moved && rng() < 0.4) world.spray(c.x, beach(c.x, c.z) + 0.05, c.z, 2, 0.9); }
   else if (T.id === 'pile') { if (first) s.top0 = sim.H.map((h, i) => h + sim.W[i]); sim.pile(c.x, c.z, r, tune.pile_speed * dt); if (rng() < 0.5) world.spray(c.x, sim.height(c.x, c.z) + 0.45, c.z, 2, 0.25); }
-  else if (T.id === 'pat') sim.pat(c.x, c.z, r, Math.min(1, dt * 9));
-  else if (T.id === 'wet') { sim.wet(c.x, c.z, r, dt * tune.wet_speed); if (rng() < 0.8) { const a = rng() * 6.28, q = rng() * r; world.spray(c.x + Math.cos(a) * q, sim.height(c.x, c.z) + 0.7, c.z + Math.sin(a) * q, 1, 0.12, true); } }
+  else if (T.id === 'pat') { const n = sim.pat(c.x, c.z, r, Math.min(1, dt * 9)); s.firm = (s.firm || 0) + n; s.beat = (s.beat || 0) + dt; const told = state.told; if (!told.pat && s.firm > 30) { told.pat = true; say('단단하게 다져졌어요. 파도가 쳐도 무너지지 않아요.', 5); } else if (!told.dry && !s.firm && s.beat > 1.2) { told.dry = true; say('물을 먼저 뿌리고(6번) 다지면 훨씬 튼튼해져요.', 5); } }
+  else if (T.id === 'wet') { s.firm = (s.firm || 0) + sim.wet(c.x, c.z, r, dt * tune.wet_speed); if (!state.told.wet && s.firm > 60) { state.told.wet = true; say('물을 뿌린 모래는 무너지지 않아요. 다지기(5번)까지 하면 파도에도 끄떡없어요.', 6); } if (rng() < 0.8) { const a = rng() * 6.28, q = rng() * r; world.spray(c.x + Math.cos(a) * q, sim.height(c.x, c.z) + 0.7, c.z + Math.sin(a) * q, 1, 0.12, true); } }
   else if (T.id === 'wall') { if (first) Object.assign(s, { top0: sim.H.map((h, i) => h + sim.W[i]), ground: latest().s.H, segs: [], wall: { style: state.wall, w0: T.r, ...sized('wall', S.thick, S.tall) } }); const l = Math.hypot(c.x - s.x, c.z - s.z); if (first || l > 0.15) { if (l < 3) { const w = s.wall; sim.wall(s.x, s.z, c.x, c.z, s.len, s.top, w.w, w.h, w.style, w.w0, w.firm); s.segs.push([s.x, s.z, c.x, c.z, s.len]); } s.len += l; s.x = c.x; s.z = c.z; world.spray(c.x, sim.height(c.x, c.z) + 0.05, c.z, 2, 0.6); } }
   else if (first && T.id === 'tower') putTower(c.x, c.z, state.kind, S.thick, false, state.styles[state.kind], S.tall);
   else if (first && T.id === 'deco') { if (state.deco !== 'flag' && !state.bag[state.deco]) { say('이 장식은 다 썼어요. 물가에서 주워 보세요.', 3); return; }
@@ -347,7 +381,7 @@ function world_step(dt) {
   crabs(dt); world.bitsStep(dt);
 }
 function camera(dt) { const c = state.cam, v = dt * (1.2 + c.dist * 0.55), f = (down.has('KeyW') || down.has('ArrowUp') ? 1 : 0) - (down.has('KeyS') || down.has('ArrowDown') ? 1 : 0), r = (down.has('KeyD') || down.has('ArrowRight') ? 1 : 0) - (down.has('KeyA') || down.has('ArrowLeft') ? 1 : 0);
-  c.x = clamp(c.x + (Math.cos(c.yaw) * r - Math.sin(c.yaw) * f) * v, sim.x0 + 1.8, sim.x1 - 1.8); c.z = clamp(c.z + (-Math.sin(c.yaw) * r - Math.cos(c.yaw) * f) * v, sim.z0 + 2, sim.z1 - 1.8); if (down.has('KeyQ')) c.yaw -= dt * 1.3; if (down.has('KeyE')) c.yaw += dt * 1.3; }
+  c.x = clamp(c.x + (Math.cos(c.yaw) * r - Math.sin(c.yaw) * f) * v, sim.x0 + 0.4, sim.x1 - 0.4); c.z = clamp(c.z + (-Math.sin(c.yaw) * r - Math.cos(c.yaw) * f) * v, sim.z0 + 1, sim.z1 - 0.4); if (down.has('KeyQ')) c.yaw -= dt * 1.3; if (down.has('KeyE')) c.yaw += dt * 1.3; }
 // On a fast monitor the sand's sliding and its sending to the graphics chip wait for the picture after a step, so that no single one carries it all
 let acc = 0, unsent = true, waited = false, stepped = false, live = false, sandDue = 0, frameDt = STEP;
 function settleSand() { const dt = sandDue; sandDue = 0; sim.sand(dt); }
@@ -362,7 +396,7 @@ function openMaps(from) { mapsFrom = from; $('mnote').textContent = from === 'pa
 function travel(id) { $('wait').classList.remove('hide'); $('maps').classList.add('hide'); setTimeout(() => { try { useMap(id); begin(); drawFrame(); } finally { $('wait').classList.add('hide'); last = clock.now(); } }, 60); } // the message is on the screen before the work begins
 $('choose').onclick = () => { startAudio(); openMaps('title'); }; $('choose2').onclick = () => openMaps('pause'); $('mback').onclick = () => go(mapsFrom); $('cards').onclick = e => { const b = e.target.closest('button'); if (b) travel(b.dataset.map); };
 function photo() { const s = opts.scale, l = lowered; opts.scale = 100; lowered = 1; fit(); world.u.uCurK.value = 0; world.markHoles(0, 0, null); world.point(null); drawWorld(); // at full size, however small the game is drawn
-  canvas.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '모래톱.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }); opts.scale = s; lowered = l; fit(); say('사진을 저장했어요.', 3); chime([880], 0.08); }
+  canvas.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '언바운드.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }); opts.scale = s; lowered = l; fit(); say('사진을 저장했어요.', 3); chime([880], 0.08); }
 
 const scenes = {
   title: { update(dt) { world_step(dt); if (pressed('Enter') || pressed('Space')) begin(); }, draw() { world.u.uCurK.value = 0; if (!MAP.old) { const v = MAP.view; drawWorld({ ...v, yaw: v.yaw + Math.sin(state.t * 0.05) * 0.03 }, 0, MAP.viewHour ?? MAP.start); return; } drawWorld({ x: -1.5, z: 0.8, yaw: -0.42 + Math.sin(state.t * 0.05) * 0.08, pitch: 0.27, dist: 9.4 }, 0, 17.6); } },

@@ -10,7 +10,7 @@ window.CONFIG = {
   tide_low: { value: -0.5, min: -0.9, max: -0.2, step: 0.02 },   // sea level, world units
   tide_high: { value: 0.17, min: -0.1, max: 0.5, step: 0.01 },
   wave_height: { value: 0.085, min: 0, max: 0.25, step: 0.005 },
-  wave_period: { value: 5.2, min: 2, max: 12, step: 0.2 },       // seconds
+  wave_period: { value: 4.8, min: 2, max: 12, step: 0.2 },       // seconds
   erosion: { value: 0.06, min: 0, max: 0.3, step: 0.005 },       // sand carried by moving water
   soak: { value: 0.03, min: 0, max: 0.4, step: 0.005 },          // how fast water loosens packed walls
   dry_rate: { value: 0.012, min: 0, max: 0.1, step: 0.002 },     // moisture lost per second
@@ -28,6 +28,7 @@ window.CONFIG = {
   hole_start: { value: 0.14, min: 0.05, max: 0.5, step: 0.01 },  // how deep a click bores
   hole_long: { value: 5, min: 1, max: 8, step: 0.5 },            // the longest it can be made
   wet_speed: { value: 5.2, min: 0.5, max: 15, step: 0.1 },       // how fast the watering can soaks the sand
+  firm_wear: { value: 0.006, min: 0, max: 0.05, step: 0.001 },   // how fast waves wear down sand that was watered but not tamped
   rewinds: { value: 5, min: 1, max: 10, step: 1 },
   day_length: { value: 720, min: 120, max: 3600, step: 30 },     // seconds for the 24 hours of the beach
   start_hour: { value: 8, min: 0, max: 23, step: 0.5 },

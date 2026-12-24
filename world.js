@@ -22,8 +22,8 @@ vec2 land(vec2 p) { return texture2D(uLand, (p - uLandBox.xy) / uLandBox.zw).xy;
 float beach(vec2 p) { return land(p).x; }
 vec4 cell(vec2 p) { return texture2D(uTex, ((p - uBox.xy) / uGrid.z + .5) / uGrid.xy); }
 float mask(vec2 p) { return texture2D(uMask, ((p - uBox.xy) / uGrid.z + .5) / uGrid.xy).x; }
-float rim(vec2 p) { vec2 q = min(p - uBox.xy, uBox.zw - p); return ss(.9, .2, min(q.x, q.y)); }
-float past(vec2 p) { float q = max(uBox.x - p.x, p.x - uBox.z); return max(ss(.9, .2, min(p.y - uBox.y, uBox.w - p.y)), uOld > .5 ? ss(2., 20., q) : ss(0., 6., q)); } // the same for water, foam and wet sand: along the shore they run on past the sides and die away, so the play area has no end to be seen
+float rim(vec2 p) { vec2 q = min(p - uBox.xy, uBox.zw - p); return ss(.30, .04, min(q.x, q.y)); }
+float past(vec2 p) { float q = max(uBox.x - p.x, p.x - uBox.z); return max(max(ss(.9, .2, p.y - uBox.y), ss(.30, .04, uBox.w - p.y)), uOld > .5 ? ss(2., 20., q) : ss(0., 6., q)); } // the same for water, foam and wet sand: along the shore they run on past the sides and die away, so the play area has no end to be seen
 vec2 inner(vec2 p) { return vec2(clamp(p.x, uBox.x + .5, uBox.z - .5), p.y); } // the place whose water goes on out there
 float swell(vec2 p) { return sin(p.y * 1.1 + uT * 1.2 + sin(p.x * .15) * 1.2) * .03 + sin(p.y * .37 - p.x * .22 + uT * .7) * .04; }
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -34,6 +34,7 @@ float fbm(vec2 p) { return noise(p) * .5 + noise(p * 2.03 + 7.) * .27 + noise(p 
 #else
 float fbm(vec2 p) { return noise(p) * .62 + noise(p * 2.03 + 7.) * .38; }
 #endif
+float lace(vec2 p) { p += .35 * vec2(noise(p * 1.3), noise(p * 1.3 + 9.)); float a = 1. - abs(noise(p * 3.2) * 2. - 1.), b = 1. - abs(noise(p * 7.1 + 5.) * 2. - 1.); return a * a * .55 + b * .30 + noise(p * 15.) * .15; } // the net of threads that foam draws out into
 vec3 sky(vec3 d) {
   float y = max(d.y, 0.), s = max(dot(d, uSun), 0.);
   y *= uSpread; vec3 c = mix(uLow, uMid, ss(0., .15, y)); c = mix(c, uTop, ss(.12, .75, y));
@@ -188,7 +189,7 @@ class World {
             if (uCur.w > .5) { float t = uCur.w - 1.; vec2 e = vW.xz - uCur.xy; e = abs(vec2(e.x * cos(t) - e.y * sin(t), e.x * sin(t) + e.y * cos(t))); q = max(e.x, e.y); }
             sc = mix(sc, vec3(1.0, .97, .88), (1. - ss(w * .5, w, abs(q - uCur.z))) * uCurK * ss(1.3, .5, abs(slope.x) + abs(slope.y))); sc *= 1. + .10 * uCurK * step(q, uCur.z); }
           diffuseColor.rgb = sc;`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.95, .32, gWet);')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.95, .32, gWet);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(mix(4., .05, sqrt(ss(.14, .32, length(slope))))));') // the sheen of wet sand lies on the flat beach; the steep side of a wet heap does not flash white
         .replace('#include <normal_fragment_begin>', `vec3 nw = ${inner ? 'normalize(vN)' : 'normalize(vec3(-slope.x, 1., -slope.y))'};
           
           if (uRipple > 0.) nw = normalize(nw + vec3(.25, 0., 1.) * cos(vW.z * 9.5 + sin(vW.x * .9) * 1.1 + sin(vW.x * .23 + vW.z * .31) * 2.2) * .075 * uRipple * und * (1. - gr) * ss(34., 9., D));
@@ -214,7 +215,7 @@ class World {
     this.sand = this.cover(mat, m => { m.receiveShadow = m.castShadow = true; m.customDepthMaterial = pd; });
 
     const S = `float sandY(vec2 p) { return mix(cell(p).x, beach(p), rim(p)); }
-      float surfY(vec2 p) { float k = past(p), far = uSea + swell(p) * ss(-12., -20., p.y); if (k > .999) return far; vec2 i = inner(p); vec4 c = cell(i); if (i.x != p.x) { float q = c.y - c.x; c.y = mix(sandY(p) + q, c.y, ss(.08, .4, q)); } return mix(c.y, far, k); }\n`;
+      float surfY(vec2 p) { float k = past(p), far = uSea + swell(p) * ss(-12., -20., p.y); if (k > .999) return far; vec2 i = inner(p); vec4 c = cell(i); float q = c.y - c.x; if (i.x != p.x) c.y = mix(sandY(p) + q, c.y, ss(.08, .4, q)); c.y += clamp(c.y - uSea, -.1, .4) * 1.1 * ss(.12, .5, q); return mix(c.y, far, k); } // a wave is drawn higher than it is out in the deep, to be seen coming, and as it is where it meets the sand\n`;
     const wm = this.shader(S + 'varying vec3 vW; void main() { vec2 p = position.xz + uBox.xy; vW = vec3(p.x, surfY(p), p.y); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }',
       S + `varying vec3 vW; void main() {
         float gy = sandY(vW.xz), dep = surfY(vW.xz) - gy, thin = 0., hf; if (uHoled > 0.) { vec4 hs = holesAt(vW.xz); for (int j = 0; j < 4; j++) { int hk = int(hs[j]) - 1; if (hk < 0) break; float fl = sole(hk, vW.xz); if (bore(hk, vec3(vW.x, fl + .02, vW.z), hf) < .01 && (vW.y > fl || dep < 0.)) { dep = vW.y - fl; thin = 1.; } } } if (dep < .001) discard;
@@ -231,15 +232,17 @@ class World {
         float bd = uOld > .5 ? 0. : uSea - beach(p), dc = dep; if (uOld < .5) dc += max(0., -.9 - beach(p)) * (1. - rim(p)); // the sums keep the sea floor shallow (FLOOR in sim.js); its colour is that of the real depth
         vec3 body = lin(mix(mix(uShal, uDeep, 1. - exp(-dc * uSoak.x)), uFar, ss(uSoak.y, uSoak.z, dc))) * (uOld > .5 ? mix(vec3(1.), vec3(.10, .13, .22), uNight) : vec3(1.)); float a = 1. - exp(-dc * uSoak.w * (uOld > .5 ? 1. : 1.5));
         if (uWeb > 0. && dep > .1) { vec2 q3 = p * .066 + g * .035 + .011 * vec2(sin(p.y * .9 + uT * .55), cos(p.x * .8 + uT * .45)); float net = texture2D(uCaust, q3).x * (.45 + 1.1 * noise(p * .23 + uT * .05)); net *= uWeb * ss(.12, .7, dc) * ss(6.5, 1.4, dc) * ss(120., 25., D); body += (body * .8 + vec3(.10, .17, .17)) * net * mix(1., .16, uNight); a = max(a, net * .7); } // light dancing on the sea floor
+        float crest = ss(.06, .40, vW.y - uSea) * ss(.1, .3, dep); body += body * crest * vec3(.25, .75, .6) * (1. - uNight * .8); a = max(a, crest * .75); // light comes through a wave standing up
         vec3 c = mix(body, lin(sky(rf)), fr); a = max(a * (uOld > .5 ? .93 : .985), fr * ss(0., .02, dep));
-        float sp = pow(max(dot(n, normalize(v + uLit)), 0.), uShine); c += uGlint * sp * 3.5 * ss(.02, .2, dep); a = max(a, min(sp, 1.));
-        float fo = cell(inner(p)).w * (1. - past(p)), f = 0.; if (fo > .01 || dep < .04) { float fn = fbm(p * 5. + vec2(0., uT * .25)), web = 1. - abs(noise(p * 7. + uT * .3) * 2. - 1.);
-        f = ss(.30, .85, fo * (.45 + fn) + fo * web * .25); f = max(f, ss(.035, .004, dep) * .55 * ss(.35, .6, fn + .12)); }
-        if (uLace > 0. && bd > -.6 && bd < 1.3) { float n1 = noise(p * .5 + uT * .04), n2 = noise(p * 2.1 - uT * .12), ph = bd * 2.5 + uT * .19 + (n1 - .5) * 1.1, k = floor(ph), fr = ph - k; // white ribbons that follow the shore and drift in
-          f = max(f, ss(.0, .05, fr) * ss(.27, .10, fr + (n2 - .5) * .10) * ss(.44, .56, noise(p * vec2(.30, .34) + k * 7.7) + (n2 - .5) * .22) * ss(1.25, .7, bd) * ss(-.05, .08, bd) * min(1., uLace));
-          f = max(f, ss(.085, .015, dep) * ss(.18, .42, n1 * .5 + n2 * .5) * .95 * min(1., uLace)); }
+        float sp = pow(max(dot(n, normalize(v + uLit)), 0.), uShine) * (1. - .94 * ss(.20, .42, length(g))); /* a steep front would flash white as a whole */ c += uGlint * sp * 3.5 * ss(.02, .2, dep); a = max(a, min(sp, 1.));
+        float fo = cell(inner(p)).w * (1. - past(p)), f = 0., thick = 1.; if (fo > .01 || dep < .04 || vW.y - uSea > .1) { // where the water is high it runs in, where it is low it runs back out, and the pattern goes with it: two copies in turn, so that it never tears
+          float run = clamp((vW.y - uSea) * 1.2, -.3, .6), t1 = fract(uT * .55), t2 = fract(t1 + .5); vec2 pf = vec2(p.x, p.y - vW.y * 1.1); /* it lies on the front of a wave as well, not drawn out down it */ float fn = mix(lace(pf - vec2(0., run * t1)), lace(pf - vec2(.37, run * t2 + .61)), abs(t1 * 2. - 1.)), lip = ss(.10, .30, vW.y - uSea) * ss(.16, .42, g.y * -1.) * ss(.95, .55, dep); fo = max(fo, lip * .42);
+          f = ss(-.16, .16, fn - 1.04 + fo * 1.16) * ss(.0, .05, fo) * (.45 + .55 * ss(.05, .6, fo)); thick = .80 + .24 * fn * ss(.2, .8, fo) + .10 * dot(n, uLit); f = max(f, ss(.035, .004, dep) * .6 * ss(.45, .7, fn)); }
+        if (uLace > 0. && bd > -.6 && bd < 1.3) { float n1 = noise(p * .5 + uT * .04), n2 = noise(p * 2.1 - uT * .12), la = lace(p * 1.25 + vec2(uT * .05, -uT * .09)), ph = bd * 2.5 + uT * .19 + (noise(p * vec2(.30, .16) + 3.) - .5) * .5 + (n2 - .5) * .07, k = floor(ph), fr = ph - k; // white ribbons that follow the shore and drift in
+          f = max(f, ss(.0, .05, fr) * ss(.27, .10, fr + (n2 - .5) * .10) * ss(.44, .56, noise(p * vec2(.30, .34) + k * 7.7) + (n2 - .5) * .22) * ss(1.25, .7, bd) * ss(.16, .42, bd) * (.22 + .78 * ss(.30, .62, la + .30 * ss(.16, .03, fr))) * min(1., uLace));
+          f = max(f, ss(.085, .015, dep) * ss(.42, .70, la + (n1 - .5) * .5) * .85 * min(1., uLace)); }
         float far = p.y > -15. || uOld < .5 ? 0. : ss(.66, .8, noise(vec2(p.x * .10, p.y * .9 + uT * .5)) * (1. - ss(-14., -60., p.y))) * rim(p) * ss(-15., -18., p.y); f = max(f, far * .3);
-        c = mix(c, uFoamC, f); a = max(a, f * .92) * thin;
+        c = mix(c, uFoamC * thick, f); a = max(a, f * .94) * thin;
         float fg = 1. - exp(-pow(D / (uOld > .5 ? 420. : 900.), 1.3)); if (fg > .004) c = mix(c, lin(sky(normalize(vec3(-v.x, .02, -v.z)))), fg); a = mix(a, 1., fg);
         gl_FragColor = vec4(c, a);
         #include <tonemapping_fragment>
