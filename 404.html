@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><title>언바운드</title>
+<style>
+  html, body { margin: 0; height: 100%; } body { display: flex; align-items: center; justify-content: center; background: #2b1a13; color: #33241d; font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; user-select: none; }
+  main { background: #fff3df; border-radius: 24px; padding: 38px 42px 36px; width: min(520px, 88vw); box-sizing: border-box; } h1 { margin: 0 0 10px; font-size: 27px; letter-spacing: -.02em; } p { margin: 0; font-size: 17px; line-height: 1.6; } .hide { display: none; }
+</style></head>
+<body><main id="m" class="hide"><h1>이 주소로는 열리지 않아요</h1><p>게임 화면의 주소를 복사한 것 같아요. 디스코드 채널에 올라온 링크를 눌러서 들어와 주세요.</p></main>
+<script>
+(() => { // the address that stands above the running game: the tab that was playing goes back in when it is reloaded, anybody else is told where to start
+  let on = false; try { on = sessionStorage.getItem('unbound-on') === '1'; } catch (e) { /* then it is told */ }
+  if (on && window.top === window.self) location.replace(location.pathname.startsWith('/moraetop-play/') ? '/moraetop-play/' : '/'); else document.getElementById('m').classList.remove('hide');
+})();
+</script></body></html>
