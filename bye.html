@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><title>언바운드</title>
+<style>
+  html, body { margin: 0; height: 100%; } body { display: flex; align-items: center; justify-content: center; background: #2b1a13; color: #33241d; font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; user-select: none; }
+  main { background: #fff3df; border-radius: 24px; padding: 38px 42px 36px; width: min(520px, 88vw); box-sizing: border-box; } h1 { margin: 0 0 10px; font-size: 27px; letter-spacing: -.02em; } p { margin: 0 0 20px; font-size: 17px; line-height: 1.6; } .hide { display: none; } #member { background: #f2dcbb; border-radius: 13px; padding: 14px 17px; font-size: 16px; } #member a { color: #9c3a23; font-weight: 700; }
+  button { width: 100%; height: 54px; font: inherit; font-weight: 700; font-size: 18px; color: #fff; background: #b8492f; border: 0; border-radius: 11px; cursor: pointer; } button:hover { background: #9c3a23; } button:focus-visible, a:focus-visible { outline: 3px solid #2a6679; outline-offset: 2px; }
+</style></head>
+<body><main><h1>게임을 종료했어요</h1><p>이 탭을 닫으면 돼요.</p><p id="member" class="hide">내 컴퓨터가 아니라면 <a href="https://discord.com/app" target="_blank" rel="noopener noreferrer">디스코드</a>에서도 꼭 로그아웃해 주세요. 로그인이 남아 있으면 다른 사람이 내 계정으로 들어올 수 있어요.</p><button id="again">다시 하기</button></main>
+<script>
+if (location.hash === '#member') document.getElementById('member').classList.remove('hide'); // those who came in through Discord
+document.getElementById('again').onclick = () => location.replace('index.html');
+</script></body></html>
